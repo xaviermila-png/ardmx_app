@@ -35,10 +35,22 @@ class DebugScreen extends StatelessWidget {
               SizedBox(
                 width: 260,
                 child: FilledButton.icon(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.ardmxEvoMainMenu),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pushNamed(AppRoutes.ardmxEvoMainMenu),
                   icon: const Icon(Icons.arrow_forward),
                   label: const Text('ARDMX EVO'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 260,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pushNamed(AppRoutes.ardmxOneV2MainMenu),
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('ARDMX One v2'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -48,7 +60,7 @@ class DebugScreen extends StatelessWidget {
                   onPressed: () =>
                       Navigator.of(context).pushNamed(AppRoutes.ardmxOne),
                   icon: const Icon(Icons.arrow_forward),
-                  label: const Text('ARDMX One'),
+                  label: const Text('ARDMX One (v1)'),
                 ),
               ),
             ],
