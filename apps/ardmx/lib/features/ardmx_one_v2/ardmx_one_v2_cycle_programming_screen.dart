@@ -117,6 +117,70 @@ class _ArdmxOneV2CycleProgrammingScreenState
     }
   }
 
+  /// Edits a phase's own length instead of its accumulated end time — the
+  /// firmware only understands "acaba a" (V21-28 are accumulated seconds),
+  /// but it already shifts every later point by the same delta whenever one
+  /// is written (so their own durations stay put), so writing
+  /// `previousAccumulated + durada` through the very same
+  /// [setPeriodDuration] call [_editPeriod] uses gets the same result with
+  /// no protocol change at all.
+  Future<void> _editDuration(
+    int periodOffset,
+    double currentDuration,
+    double previousAccumulated,
+  ) async {
+    final controller = TextEditingController(
+      text: '${currentDuration.round()}',
+    );
+    controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    );
+    String? error;
+
+    final result = await showDialog<int>(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            void submit() {
+              final parsed = int.tryParse(controller.text);
+              if (parsed == null || parsed <= 0) {
+                setDialogState(() => error = 'Ha de ser més gran que 0');
+                return;
+              }
+              Navigator.of(context).pop(parsed);
+            }
+
+            return AlertDialog(
+              title: const Text('Durada (segons)'),
+              content: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                autofocus: true,
+                decoration: InputDecoration(errorText: error),
+                onSubmitted: (_) => submit(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel·la'),
+                ),
+                TextButton(onPressed: submit, child: const Text("D'acord")),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result != null) {
+      ref
+          .read(appStateProvider.notifier)
+          .setPeriodDuration(periodOffset, previousAccumulated + result);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isPlaying = ref.watch(appStateProvider.select((s) => s.isPlaying));
@@ -171,21 +235,31 @@ class _ArdmxOneV2CycleProgrammingScreenState
                     }
                   },
                   tooltip: isPlaying && !isPaused ? 'Pausa' : 'Play',
-                  backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                  backgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primaryContainer,
+                  foregroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onPrimaryContainer,
                 ),
                 const SizedBox(width: 6),
                 CircleIconButton(
                   icon: Icons.stop,
-                  onPressed: () => ref.read(appStateProvider.notifier).setPlaying(false),
+                  onPressed: () =>
+                      ref.read(appStateProvider.notifier).setPlaying(false),
                   tooltip: 'Stop',
                   backgroundColor: Theme.of(context).colorScheme.errorContainer,
-                  foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+                  foregroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onErrorContainer,
                 ),
                 const SizedBox(width: 12),
                 Text(
                   !isPlaying ? 'Aturat' : (isPaused ? 'Pausa' : 'Reproduint'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -280,7 +354,15 @@ class _ArdmxOneV2CycleProgrammingScreenState
                     accumulated: periods[i],
                     duration: (periods[i] - (i == 0 ? 0 : periods[i - 1]))
                         .clamp(0, double.infinity),
-                    onTap: () => _editPeriod(i, periods[i]),
+                    onTapAccumulated: () => _editPeriod(i, periods[i]),
+                    onTapDuration: () => _editDuration(
+                      i,
+                      (periods[i] - (i == 0 ? 0 : periods[i - 1])).clamp(
+                        0,
+                        double.infinity,
+                      ),
+                      i == 0 ? 0 : periods[i - 1],
+                    ),
                   ),
                   const SizedBox(height: 1),
                 ],
@@ -299,14 +381,16 @@ class _PeriodRow extends StatelessWidget {
     required this.active,
     required this.accumulated,
     required this.duration,
-    required this.onTap,
+    required this.onTapAccumulated,
+    required this.onTapDuration,
   });
 
   final String label;
   final bool active;
   final double accumulated;
   final double duration;
-  final VoidCallback onTap;
+  final VoidCallback onTapAccumulated;
+  final VoidCallback onTapDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -352,28 +436,19 @@ class _PeriodRow extends StatelessWidget {
             valueFontSize: 14,
             iconSize: 14,
             dense: true,
-            onTap: onTap,
+            onTap: onTapAccumulated,
           ),
           const SizedBox(width: 8),
-          Container(
+          EditableValueChip(
+            value: '${duration.round()}"',
             width: 74,
             height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: scheme.secondary,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '${duration.round()}"',
-                maxLines: 1,
-                style: TextStyle(
-                  color: scheme.onSecondary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
+            valueFontSize: 14,
+            iconSize: 14,
+            dense: true,
+            backgroundColor: scheme.secondary,
+            foregroundColor: scheme.onSecondary,
+            onTap: onTapDuration,
           ),
         ],
       ),

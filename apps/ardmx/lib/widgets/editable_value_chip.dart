@@ -16,11 +16,20 @@ class EditableValueChip extends StatelessWidget {
     this.valueFontSize = 22,
     this.iconSize = 16,
     this.dense = false,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   final String value;
   final VoidCallback onTap;
   final double? width;
+
+  /// Tints the chip solid instead of the default outlined/transparent look
+  /// — e.g. to tell two adjacent editable chips apart (same value, two
+  /// different things you can edit) without losing the pencil icon that
+  /// marks both as tappable. `null` keeps the original look.
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   /// Fixes the button's footprint instead of letting it shrink-wrap the
   /// text — needed wherever several of these sit in a column (e.g. one per
@@ -40,13 +49,20 @@ class EditableValueChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final fg = foregroundColor ?? scheme.primary;
     return SizedBox(
       width: width,
       height: height,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: scheme.primary, width: 1.5),
+          backgroundColor: backgroundColor,
+          side: BorderSide(
+            color: backgroundColor == null
+                ? scheme.primary
+                : Colors.transparent,
+            width: 1.5,
+          ),
           padding: EdgeInsets.symmetric(
             horizontal: dense ? 4 : 10,
             vertical: dense ? 2 : 6,
@@ -67,11 +83,11 @@ class EditableValueChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: valueFontSize,
                   fontWeight: FontWeight.bold,
-                  color: scheme.primary,
+                  color: fg,
                 ),
               ),
               SizedBox(width: iconSize / 4),
-              Icon(Icons.edit, size: iconSize, color: scheme.primary),
+              Icon(Icons.edit, size: iconSize, color: fg),
             ],
           ),
         ),
