@@ -274,24 +274,18 @@ class _CopySceneSectionState extends ConsumerState<CopySceneSection> {
     // càpiga a l'amplada d'un mòbil normal i es tallaven — confirmat en
     // maquinari real. Un dropdown sempre ocupa el mateix amplat tancat,
     // sigui quantes escenes hi hagi.
-    Widget picker(String label, int value, ValueChanged<int> onChanged) {
+    Widget picker(int value, ValueChanged<int> onChanged) {
       return Expanded(
-        child: Column(
-          children: [
-            Text(label, style: const TextStyle(fontSize: 13)),
-            const SizedBox(height: 6),
-            DropdownButton<int>(
-              value: value,
-              isExpanded: true,
-              items: [
-                for (var s = 1; s <= numeroEscenes; s++)
-                  DropdownMenuItem(value: s, child: Text('Escena $s')),
-              ],
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
-            ),
+        child: DropdownButton<int>(
+          value: value,
+          isExpanded: true,
+          items: [
+            for (var s = 1; s <= numeroEscenes; s++)
+              DropdownMenuItem(value: s, child: Text('Escena $s')),
           ],
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
         ),
       );
     }
@@ -300,20 +294,21 @@ class _CopySceneSectionState extends ConsumerState<CopySceneSection> {
       children: [
         const Text(
           "Copia tots els valors dels canals gestionats d'una escena a "
-          'una altra.',
+          'una altra. Només es copien els nivells: les transicions no es '
+          'toquen, es queden a la mateixa posició del cicle.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12),
         ),
         const SizedBox(height: 10),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            picker('Origen', origen, (v) => setState(() => _origen = v)),
+            picker(origen, (v) => setState(() => _origen = v)),
             const Padding(
-              padding: EdgeInsets.only(bottom: 12, left: 4, right: 4),
+              padding: EdgeInsets.symmetric(horizontal: 4),
               child: Icon(Icons.arrow_forward),
             ),
-            picker('Destí', desti, (v) => setState(() => _desti = v)),
+            picker(desti, (v) => setState(() => _desti = v)),
           ],
         ),
         const SizedBox(height: 12),

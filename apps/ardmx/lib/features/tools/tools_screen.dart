@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_scaffold.dart';
 import '../system_config/widgets/export_import_section.dart';
 import 'widgets/copy_scene_section.dart';
+import 'widgets/swap_scene_section.dart';
 
 /// "Eines" (Tools) screen — actions on the whole configuration, as opposed
 /// to "Paràmetres" (day-to-day controls) or "Configuració" (device
@@ -40,6 +41,11 @@ class ToolsScreen extends StatelessWidget {
             _Section(
               title: 'Copiar canals entre escenes',
               child: CopySceneSection(channelCountVIndex: channelCountVIndex),
+            ),
+            const SizedBox(height: 8),
+            _Section(
+              title: 'Bescanviar escenes',
+              child: SwapSceneSection(channelCountVIndex: channelCountVIndex),
             ),
             const SizedBox(height: 8),
             _Section(
