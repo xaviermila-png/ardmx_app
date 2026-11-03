@@ -4,6 +4,33 @@ Historial de versions pujades a Google Play Console, amb els canvis
 funcionals reals de cada una (per documentar davant Google que cada
 versió respon a feedback de testers). Format: `versionName+versionCode`.
 
+## 2.4.0+6 — 2026-11-03
+
+Respecte a la versió anterior pujada (2.3.0+5, 9 d'octubre):
+
+**Novetats**
+- **Eines**: nova funció per bescanviar els valors de dos escenes (a
+  més de copiar-ne una sobre l'altra que ja hi havia) — útil per
+  reordenar el cicle sense perdre cap valor. Als dos, text explícit
+  que només es toquen els nivells, no les transicions.
+- **Programació Cicles** (EVO i One v2): a més del "Acaba a" de
+  sempre, ara també es pot editar directament la "Durada" de cada
+  fase.
+
+**Millores**
+- Pantalla de connexió: el desplegable de controladors és ara una
+  llista (fins a 3 de cop, amb scroll si n'hi ha més) — en un lloc amb
+  diversos controladors a l'abast, el desplegable amagava que n'hi
+  havia més d'un fins que es tocava. En desconnectar, l'escaneig
+  comença abans, així els controladors propers apareixen més ràpid.
+
+**Correccions**
+- La importació d'una configuració exportada no aplicava els temps de
+  cicle (el firmware només els processa mentre l'app li diu que està a
+  la pantalla de Programació de Cicles).
+- El menú de navegació sense connexió (mantenir premut el logo) portava
+  sempre a l'ARDMX One v1 en lloc de la v2.
+
 ## 2.3.0+5 — 2026-10-09
 
 **Primera publicació pública**, al canal de Producció de Google Play
