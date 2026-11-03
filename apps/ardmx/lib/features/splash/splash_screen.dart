@@ -40,6 +40,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _bleScanning = false;
   List<DiscoveredDevice> _bleDevices = const [];
   DiscoveredDevice? _selectedDevice;
+  final _deviceListController = ScrollController();
   String? _lastKnownAddress;
   StreamSubscription<List<DiscoveredDevice>>? _bleScanSubscription;
 
@@ -59,6 +60,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void dispose() {
     _bleScanSubscription?.cancel();
+    _deviceListController.dispose();
     super.dispose();
   }
 
@@ -101,6 +103,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _disconnect() async {
+    // Starts the scan right away, overlapping with the disconnect teardown
+    // below (a local operation, near-instant) instead of only starting
+    // once "Aturat"/the picker is back on screen — by the time the user
+    // sees the disconnected state, the scan already has a head start, so
+    // nearby controllers show up sooner instead of the picker sitting
+    // empty for a couple of seconds first.
+    unawaited(_startBleScan());
     await ref.read(bluetoothConnectionServiceProvider.notifier).disconnect();
   }
 
@@ -405,49 +414,92 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     required bool connected,
     required bool connecting,
   }) {
-    return Column(
-      children: [
-        if (_bleDevices.isEmpty)
-          Text(
-            _bleScanning ? 'Cercant dispositius…' : 'Cap dispositiu trobat.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12),
-          )
-        else
-          Container(
-            width: 260,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: Theme.of(context).colorScheme.primary,
-                width: 2,
-              ),
-              borderRadius: BorderRadius.circular(10),
+    if (_bleDevices.isEmpty) {
+      return Text(
+        _bleScanning ? 'Cercant dispositius…' : 'Cap dispositiu trobat.',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 12),
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = !connected && !connecting;
+    // Una llista (no un desplegable) perquè en un lloc amb diversos
+    // controladors a l'abast es vegin tots de cop en comptes d'haver
+    // d'obrir-lo per adonar-se que n'hi ha més d'un — confonia la gent,
+    // que acabava demanant connectar-se a un que no era el seu. Alçada
+    // fixa per a 3 files (4 ocupava massa pantalla); si n'hi ha més, la
+    // llista fa scroll sola.
+    const rowHeight = 48.0;
+    final listHeight = _bleDevices.length.clamp(1, 3) * rowHeight;
+
+    return Container(
+      width: 260,
+      height: listHeight,
+      decoration: BoxDecoration(
+        border: Border.all(color: scheme.primary, width: 2),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      // ClipRRect explícit amb un radi lleugerament més petit que el de la
+      // vora (10, amb 2 de gruix) — deixar que el Container es cliqués sol
+      // (clipBehavior) feia que la fila seleccionada, en tocar just la
+      // cantonada superior, es veiés com si sobresortís per sobre de la
+      // vora arrodonida.
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: RawScrollbar(
+          controller: _deviceListController,
+          thumbVisibility: _bleDevices.length > 3,
+          thickness: 12,
+          radius: const Radius.circular(6),
+          crossAxisMargin: 6,
+          mainAxisMargin: 6,
+          thumbColor: scheme.primary,
+          child: ListView.separated(
+            controller: _deviceListController,
+            padding: EdgeInsets.zero,
+            itemCount: _bleDevices.length,
+            separatorBuilder: (context, index) => Divider(
+              height: 1,
+              color: scheme.primary.withValues(alpha: 0.3),
             ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<DiscoveredDevice>(
-                value: _selectedDevice,
-                isExpanded: true,
-                iconSize: 36,
-                items: [
-                  for (final device in _bleDevices)
-                    DropdownMenuItem(
-                      value: device,
-                      child: Text(
-                        device.name ?? device.address,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16),
+            itemBuilder: (context, index) {
+              final device = _bleDevices[index];
+              final selected = device == _selectedDevice;
+              return InkWell(
+                onTap: enabled
+                    ? () => setState(() => _selectedDevice = device)
+                    : null,
+                child: Container(
+                  height: rowHeight,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  color: selected ? scheme.primaryContainer : null,
+                  child: Row(
+                    children: [
+                      Icon(
+                        selected
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        size: 20,
+                        color: scheme.primary,
                       ),
-                    ),
-                ],
-                onChanged: (connected || connecting)
-                    ? null
-                    : (device) => setState(() => _selectedDevice = device),
-              ),
-            ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          device.name ?? device.address,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
-      ],
+        ),
+      ),
     );
   }
 
@@ -572,7 +624,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           "Control d'Il·luminació de pessebres",
                           style: TextStyle(
                             fontSize: 18,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -633,13 +687,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                                 _selectedDevice != null,
                             icon: const Icon(Icons.bluetooth_connected),
                             label: 'Connectar',
-                            onPressed: (!connected &&
+                            onPressed:
+                                (!connected &&
                                     !connecting &&
                                     _selectedDevice != null)
                                 ? () => _connect(_selectedDevice!)
                                 : null,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 6),
                           _actionButton(
                             enabled: connected,
                             outlined: true,
@@ -647,10 +702,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                             label: 'Desconnectar',
                             onPressed: connected ? _disconnect : null,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 6),
                           _actionButton(
-                            enabled:
-                                !connected && !connecting && !_bleScanning,
+                            enabled: !connected && !connecting && !_bleScanning,
                             icon: _bleScanning
                                 ? const SizedBox(
                                     width: 16,
@@ -668,7 +722,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                                 ? _startBleScan
                                 : null,
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 6),
                           _actionButton(
                             enabled: connected,
                             icon: const Icon(Icons.menu),
