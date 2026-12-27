@@ -33,18 +33,21 @@ class CycleProgressBar extends ConsumerStatefulWidget {
 class _CycleProgressBarState extends ConsumerState<CycleProgressBar> {
   static const _pollInterval = Duration(milliseconds: 500);
 
-  /// V[10] (cycle state, 1-8) -> label, matching the Arduino sketch's own
-  /// EstatActual comments (0-indexed there, V10 = EstatActual + 1).
-  static const _stateLabels = {
-    1: 'Escena 1',
-    2: 'Transició a Escena 2',
-    3: 'Escena 2',
-    4: 'Transició a Escena 3',
-    5: 'Escena 3',
-    6: 'Transició a Escena 4',
-    7: 'Escena 4',
-    8: 'Transició a Escena 1',
-  };
+  /// V[10] (cycle state, 1-8) -> label. The firmware's period count is
+  /// `activeScenesCount * 2` (scene, transition, scene, transition...), and
+  /// the transition after the LAST active scene wraps back to scene 1 — not
+  /// to a fixed "scene 4" slot. This used to be a fixed 8-entry table
+  /// assuming 4 scenes were always active; with fewer, the firmware
+  /// legitimately wraps around earlier (e.g. 2 scenes: period 4 is
+  /// "Transició a Escena 1", not "Transició a Escena 3") and the fixed table
+  /// showed the wrong label — confirmed on real hardware.
+  static String _labelFor(int period, int sceneCount) {
+    final i = period - 1;
+    final sceneIndex = i ~/ 2;
+    if (i.isEven) return 'Escena ${sceneIndex + 1}';
+    final nextScene = (sceneIndex + 1) % sceneCount;
+    return 'Transició a Escena ${nextScene + 1}';
+  }
 
   Timer? _pollTimer;
 
@@ -53,6 +56,7 @@ class _CycleProgressBarState extends ConsumerState<CycleProgressBar> {
       VIndex.cycleState,
       VIndex.currentTime,
       VIndex.totalTime,
+      VIndex.activeScenesCount,
     ]);
   }
 
@@ -93,7 +97,11 @@ class _CycleProgressBarState extends ConsumerState<CycleProgressBar> {
     final totalTime =
         ref.watch(appStateProvider.select((s) => s.totalTime)) ?? 0;
     final cycleState = ref.watch(appStateProvider.select((s) => s.cycleState));
-    final stateLabel = _stateLabels[cycleState] ?? '—';
+    final sceneCount =
+        (ref.watch(appStateProvider.select((s) => s.activeScenesCount))) ?? 4;
+    final stateLabel = cycleState == null
+        ? '—'
+        : _labelFor(cycleState, sceneCount.clamp(1, 4));
     final fraction = totalTime > 0
         ? (currentTime / totalTime).clamp(0.0, 1.0)
         : 0.0;
