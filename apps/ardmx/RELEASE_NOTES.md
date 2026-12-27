@@ -4,6 +4,18 @@ Historial de versions pujades a Google Play Console, amb els canvis
 funcionals reals de cada una (per documentar davant Google que cada
 versió respon a feedback de testers). Format: `versionName+versionCode`.
 
+## 2.4.1+7 — 2026-12-27
+
+Respecte a la versió anterior pujada (2.4.0+6, 3 de novembre):
+
+**Correccions**
+- **Paràmetres** (EVO i One v2): en canviar el nombre d'escenes o de
+  canals, l'app comprova que el controlador ha rebut el canvi, ho
+  reintenta i avisa si no es pot confirmar. Abans podia mostrar un
+  nombre diferent del que feia servir el controlador.
+- **Barra del cicle**: el nom de la transició era incorrecte amb menys
+  de 4 escenes actives.
+
 ## 2.4.0+6 — 2026-11-03
 
 Respecte a la versió anterior pujada (2.3.0+5, 9 d'octubre):
