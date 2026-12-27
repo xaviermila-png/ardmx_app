@@ -51,6 +51,21 @@ class _ArdmxOneV2ParametersScreenState
     ref.read(protocolProvider).requestAll([VIndex.activeScenesCount]);
   }
 
+  Future<void> _setScenesCountVerified(int count) async {
+    final ok = await ref
+        .read(appStateProvider.notifier)
+        .setActiveScenesCount(count);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No s\'ha pogut confirmar el canvi amb el dispositiu. Torna-ho a provar.',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scenesCount = ref.watch(
@@ -89,12 +104,13 @@ class _ArdmxOneV2ParametersScreenState
                           for (var n = 1; n <= 4; n++)
                             ButtonSegment(value: n, label: Text('$n')),
                         ],
-                        selected: scenesCount != null ? {scenesCount} : const {},
+                        selected: scenesCount != null
+                            ? {scenesCount}
+                            : const {},
                         emptySelectionAllowed: true,
                         showSelectedIcon: false,
-                        onSelectionChanged: (selection) => ref
-                            .read(appStateProvider.notifier)
-                            .setActiveScenesCount(selection.first),
+                        onSelectionChanged: (selection) =>
+                            _setScenesCountVerified(selection.first),
                         style: SegmentedButton.styleFrom(
                           selectedBackgroundColor: Theme.of(
                             context,
@@ -144,8 +160,7 @@ class _NumeroCanalsField extends ConsumerStatefulWidget {
   const _NumeroCanalsField();
 
   @override
-  ConsumerState<_NumeroCanalsField> createState() =>
-      _NumeroCanalsFieldState();
+  ConsumerState<_NumeroCanalsField> createState() => _NumeroCanalsFieldState();
 }
 
 class _NumeroCanalsFieldState extends ConsumerState<_NumeroCanalsField> {
@@ -190,7 +205,8 @@ class _NumeroCanalsFieldState extends ConsumerState<_NumeroCanalsField> {
     final value = int.tryParse(raw);
     if (value == null || value < 1 || value > 512 || value % 3 != 0) {
       setState(() {
-        _error = 'Ha de ser un múltiple de 3, entre 1 i 510 (p.ex. 48, 51, 54...)';
+        _error =
+            'Ha de ser un múltiple de 3, entre 1 i 510 (p.ex. 48, 51, 54...)';
       });
       return null;
     }

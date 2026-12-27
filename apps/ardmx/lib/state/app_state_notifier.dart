@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/bluetooth/bluetooth_connection_state.dart';
 import '../core/constants/v_map.dart';
+import '../core/protocol/virtuino_protocol.dart';
 import '../core/protocol/virtuino_update.dart';
 import 'app_state.dart';
 import 'providers.dart';
@@ -103,7 +104,6 @@ class AppStateNotifier extends Notifier<AppState> {
     state = next;
   }
 
-
   void setScreen(AppScreen screen) =>
       _writeAndApply(VIndex.activeScreen, screen.vValue.toDouble());
 
@@ -134,17 +134,70 @@ class AppStateNotifier extends Notifier<AppState> {
   void setPlaying(bool playing) =>
       _writeAndApply(VIndex.playStop, playing ? 1 : 0);
 
-  void setPaused(bool paused) =>
-      _writeAndApply(VIndex.pause, paused ? 1 : 0);
+  void setPaused(bool paused) => _writeAndApply(VIndex.pause, paused ? 1 : 0);
 
   void setSongNumber(int song) =>
       _writeAndApply(VIndex.songNumber, song.toDouble());
 
-  void setActiveScenesCount(int count) =>
-      _writeAndApply(VIndex.activeScenesCount, count.toDouble());
+  /// Verified (not fire-and-forget) unlike most writes here: this value
+  /// changes how the firmware interprets everything else it has stored
+  /// (which scenes are "live", how many periods the cycle has) — if the
+  /// plain BLE write silently drops, the app would carry on showing the
+  /// requested count while the firmware quietly keeps the old one, with no
+  /// later poll to ever correct it (nothing re-requests V18 once this
+  /// screen closes). Confirmed on real hardware: an intermittent, hard to
+  /// reproduce mismatch between what Paràmetres showed and what the cycle
+  /// actually ran traced back to exactly this.
+  Future<bool> setActiveScenesCount(int count) =>
+      _writeVerified(VIndex.activeScenesCount, count.toDouble());
 
-  void setActiveChannelsCount(int count) =>
-      _writeAndApply(VIndex.activeChannelsCount, count.toDouble());
+  /// Same reasoning as [setActiveScenesCount] — the channel count changes
+  /// how much of the stored per-channel data is actually in play.
+  Future<bool> setActiveChannelsCount(int count) =>
+      _writeVerified(VIndex.activeChannelsCount, count.toDouble());
+
+  /// Writes [index], then explicitly asks for it back and waits for a
+  /// matching reply (the firmware only replies to on-wire `?` requests, it
+  /// doesn't push V-value changes unprompted) — retries a few times with a
+  /// short wait if the echo doesn't match or never arrives, instead of
+  /// trusting a single fire-and-forget write the way [_writeAndApply] does.
+  /// Local state is only updated once genuinely confirmed.
+  Future<bool> _writeVerified(int index, double value) async {
+    final protocol = ref.read(protocolProvider);
+    for (var attempt = 0; attempt < 6; attempt++) {
+      protocol.writeV(index, value);
+      if (await _awaitEcho(protocol, index, value)) {
+        _recentWrites[index] = (value: value, at: DateTime.now());
+        state = state.copyWithV(index, value);
+        return true;
+      }
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+    return false;
+  }
+
+  Future<bool> _awaitEcho(
+    VirtuinoProtocol protocol,
+    int index,
+    double value,
+  ) async {
+    final completer = Completer<bool>();
+    late final StreamSubscription<VirtuinoUpdate> sub;
+    sub = protocol.updates.listen((update) {
+      if (update is VirtuinoVUpdate &&
+          update.index == index &&
+          !completer.isCompleted) {
+        completer.complete(update.value.round() == value.round());
+      }
+    });
+    protocol.requestV(index);
+    final result = await completer.future.timeout(
+      const Duration(milliseconds: 600),
+      onTimeout: () => false,
+    );
+    await sub.cancel();
+    return result;
+  }
 
   void setPeriodDuration(int periodOffset, double seconds) =>
       _writeAndApplyTrustEcho(VIndex.periodDuration(periodOffset), seconds);

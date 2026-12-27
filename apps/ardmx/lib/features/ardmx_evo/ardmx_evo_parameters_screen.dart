@@ -101,9 +101,31 @@ class _ArdmxEvoParametersScreenState
       },
     );
 
-    if (result != null) {
-      ref.read(appStateProvider.notifier).setActiveChannelsCount(result);
-    }
+    if (result != null) await _setChannelsCountVerified(result);
+  }
+
+  Future<void> _setChannelsCountVerified(int count) async {
+    final ok = await ref
+        .read(appStateProvider.notifier)
+        .setActiveChannelsCount(count);
+    if (!ok && mounted) _showRetryMessage();
+  }
+
+  Future<void> _setScenesCountVerified(int count) async {
+    final ok = await ref
+        .read(appStateProvider.notifier)
+        .setActiveScenesCount(count);
+    if (!ok && mounted) _showRetryMessage();
+  }
+
+  void _showRetryMessage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'No s\'ha pogut confirmar el canvi amb el dispositiu. Torna-ho a provar.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -151,12 +173,13 @@ class _ArdmxEvoParametersScreenState
                           for (var n = 1; n <= 4; n++)
                             ButtonSegment(value: n, label: Text('$n')),
                         ],
-                        selected: scenesCount != null ? {scenesCount} : const {},
+                        selected: scenesCount != null
+                            ? {scenesCount}
+                            : const {},
                         emptySelectionAllowed: true,
                         showSelectedIcon: false,
-                        onSelectionChanged: (selection) => ref
-                            .read(appStateProvider.notifier)
-                            .setActiveScenesCount(selection.first),
+                        onSelectionChanged: (selection) =>
+                            _setScenesCountVerified(selection.first),
                         style: SegmentedButton.styleFrom(
                           selectedBackgroundColor: Theme.of(
                             context,
