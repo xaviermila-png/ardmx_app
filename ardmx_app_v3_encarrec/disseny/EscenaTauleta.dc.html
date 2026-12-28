@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Escenes a la tauleta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1180px; min-height: 1340px; box-sizing: border-box; display: flex; background: #FAFAFA; color: #202124; font-family: Poppins, sans-serif">
+  <nav aria-label="Seccions" style="flex: none; width: 96px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 8px; background: #FFFFFF; border-right: 1px solid #E5E7EB">
+    <button type="button" style="width: 80px; min-height: 60px; border: 0; background: none; font: 500 13px Poppins, sans-serif; color: #5F6368; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 18px; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg></span>Xarxa</button>
+    <button type="button" aria-current="page" style="width: 80px; min-height: 60px; border: 0; background: none; font: 600 13px Poppins, sans-serif; color: #5E35B1; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 18px; border-radius: 16px; background: #EFEAFB; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="13" rx="2"></rect><path d="M8 3h11a2 2 0 0 1 2 2v11"></path></svg></span>Escenes</button>
+    <button type="button" style="width: 80px; min-height: 60px; border: 0; background: none; font: 500 13px Poppins, sans-serif; color: #5F6368; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 18px; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4h-4"></path></svg></span>Cicle</button>
+  </nav>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 28px 28px">
+    <header style="display: flex; align-items: center; justify-content: space-between; font-size: 15px"><span style="font-weight: 500; color: #5F6368">Cova dels pastors</span><span style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #1E6B35"><span style="width: 9px; height: 9px; border-radius: 50%; background: #1E6B35" aria-hidden="true"></span>Connectat</span></header>
+    <dc-import name="Escenes" vista="ample" hint-size="100%,1040px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":1340}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

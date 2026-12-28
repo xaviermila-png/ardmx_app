@@ -12,6 +12,18 @@ import '../../state/providers.dart';
 /// handshake nor the ARDMX4 name-prefix fallback recognized it.
 enum DeviceType { ardmx4, ardmxEvo, ardmxOne, unknown }
 
+/// Which screens to open for an ARDMX EVO — see [evoScreens].
+enum EvoScreens { v2, v3, needsFirmwareUpdate }
+
+/// The v3 screens need firmware 3 with `escenes_max` in V64. An early 3.0
+/// without it lacks the messages they use (V83-V85), so the user must update
+/// it. Anything else, including a missing/unparseable version, keeps opening
+/// the v2 screens as always.
+EvoScreens evoScreens({required int? majorVersion, required int? maxScenes}) {
+  if ((majorVersion ?? 0) < 3) return EvoScreens.v2;
+  return (maxScenes ?? 0) > 0 ? EvoScreens.v3 : EvoScreens.needsFirmwareUpdate;
+}
+
 /// Tells an ARDMX4 (Mega), ARDMX One and ARDMX EVO apart after a connection
 /// is established, so the right screen tree can be shown — see [identify]
 /// for the two-tier strategy (handshake, then name fallback) — and whether
@@ -50,6 +62,10 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
   /// "ARDMX_ONE" — see ardmx-one-firmware/src/main.cpp's buildIdentifyJson()).
   int? ardmxOneMajorVersion;
 
+  /// Set by the most recent [identify] call: which screens an ARDMX EVO
+  /// needs. Never cached, same reasoning as [ardmxOneMajorVersion].
+  EvoScreens evoScreensNeeded = EvoScreens.v2;
+
   @override
   DeviceType? build() => null;
 
@@ -73,9 +89,16 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
       requiresPin = _parsePinRequired(json);
       ardmxOneMajorVersion =
           result == DeviceType.ardmxOne ? _parseMajorVersion(json) : null;
+      evoScreensNeeded = result == DeviceType.ardmxEvo
+          ? evoScreens(
+              majorVersion: _parseMajorVersion(json),
+              maxScenes: _parseMaxScenes(json),
+            )
+          : EvoScreens.v2;
     } else {
       requiresPin = false;
       ardmxOneMajorVersion = null;
+      evoScreensNeeded = EvoScreens.v2;
       result = (address != null ? await _readCache(address) : null) ??
           _nameFallback(connection.deviceName);
     }
@@ -198,6 +221,15 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
       final firmware = doc['firmware'];
       if (firmware is! String) return null;
       return int.tryParse(firmware.split('.').first);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _parseMaxScenes(String json) {
+    try {
+      final value = (jsonDecode(json) as Map<String, dynamic>)['escenes_max'];
+      return value is int ? value : null;
     } catch (_) {
       return null;
     }

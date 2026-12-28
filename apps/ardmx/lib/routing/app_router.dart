@@ -23,6 +23,7 @@ import '../features/simulacio/simulacio_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/system_config/config_json.dart';
 import '../features/tools/tools_screen.dart';
+import '../features/v3/pagina_base.dart';
 import '../state/providers.dart';
 
 class AppRoutes {
@@ -49,6 +50,10 @@ class AppRoutes {
   static const ardmxOneV2Simulacio = '/ardmx-one-v2-simulacio';
   static const ardmxOneV2Tools = '/ardmx-one-v2-tools';
   static const credits = '/credits';
+
+  /// Not in [screenForRoute] on purpose: the v3 screens use their own messages
+  /// (V79-V85), so V50 stays at Splash's value.
+  static const evoV3 = '/evo-v3';
 
   /// Offline navigation shortcut into a product's screen tree, reached via
   /// long-press on the Splash logo — not part of the production flow, and
@@ -112,6 +117,7 @@ class AppRoutes {
         (BuildContext context) => const ArdmxOneSystemConfigScreen(),
       rgbWheel => (BuildContext context) => const RgbWheelScreen(),
       credits => (BuildContext context) => const CreditsScreen(),
+      evoV3 => (BuildContext context) => const PaginaBase(),
       debug => (BuildContext context) => const DebugScreen(),
       ardmxEvoMainMenu =>
         (BuildContext context) => const ArdmxEvoMainMenuScreen(),

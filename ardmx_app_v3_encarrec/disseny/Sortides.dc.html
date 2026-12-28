@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Sortides d'un dispositiu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; color: #202124; font-family: Poppins, sans-serif">
+  <sc-for list="{{ sortides }}" as="s" hint-placeholder-count="4">
+    <section style="display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #FFFFFF; border: 1px solid #DDD6EE; border-radius: 14px">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+        <h3 style="margin: 0; font-size: 16px; font-weight: 600">{{ s.titol }}</h3>
+        <span style="font-size: 13px; color: #5F6368">{{ s.canals }}</span>
+      </div>
+      <sc-if value="{{ s.tria }}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Què hi ha connectat" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #EFEAFB; border-radius: 12px">
+          <button type="button" aria-pressed="{{ s.esTira }}" onClick="{{ s.posaTira }}" style="min-height: 44px; border: 0; border-radius: 9px; font: 500 14px Poppins, sans-serif; cursor: pointer; background: {{ s.fonsTira }}; color: {{ s.textTira }}">Tira RGB</button>
+          <button type="button" aria-pressed="{{ s.esLlums }}" onClick="{{ s.posaLlums }}" style="min-height: 44px; border: 0; border-radius: 9px; font: 500 14px Poppins, sans-serif; cursor: pointer; background: {{ s.fonsLlums }}; color: {{ s.textLlums }}">3 llums</button>
+        </div>
+      </sc-if>
+      <sc-for list="{{ s.elements }}" as="e" hint-placeholder-count="1">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <sc-if value="{{ e.color }}" hint-placeholder-val="{{ true }}">
+            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true" style="flex: none"><circle cx="13" cy="8.5" r="6" fill="#EA4335"></circle><circle cx="8" cy="17" r="6" fill="#34A853"></circle><circle cx="18" cy="17" r="6" fill="#4285F4"></circle></svg>
+          </sc-if>
+          <sc-if value="{{ e.sol }}" hint-placeholder-val="{{ false }}">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5E35B1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 18h6M10 21h4M8.5 14.5A6 6 0 1 1 15.500 14.500c-.7.6-1 1.200-1 2h-5c0-.8-.3-1.400-1-2z"></path></svg>
+          </sc-if>
+          <input type="text" maxlength="15" aria-label="{{ e.etiqueta }}" value="{{ e.nom }}" onChange="{{ e.escriu }}" style="flex: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 1px solid #85808F; border-radius: 10px; background: #FFFFFF; color: #202124; font: 500 16px Poppins, sans-serif">
+          <button type="button" onClick="{{ e.prova }}" style="flex: none; width: 82px; min-height: 46px; border: 1px solid #5E35B1; border-radius: 10px; font: 500 14px Poppins, sans-serif; cursor: pointer; background: {{ e.fonsProva }}; color: {{ e.textProva }}">{{ e.txtProva }}</button>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"disp":{"editor":"enum","options":["1","2","3"],"default":"1"},"$preview":{"width":720,"height":620}}'>
+class Component extends DCLogic {
+  state = {
+    modes: { '1-0': 'llums', '1-1': 'tira', '1-2': 'tira', '1-3': 'tira', '3-0': 'tira', '3-1': 'tira', '3-2': 'tira', '3-3': 'tira' },
+    noms: { '1-0-0': 'Foc', '1-0-1': 'Torxa', '1-0-2': 'Habitació', '1-1-t': 'Entrada', '1-2-t': 'Celler', '1-3-t': 'Ambient', '2-0-t': 'Focus dreta', '3-0-t': 'Cel de dalt', '3-1-t': 'Horitzó', '3-2-t': 'Lluna', '3-3-t': 'Muntanya' },
+    ences: ''
+  };
+  componentWillUnmount() { clearTimeout(this.rellotge); }
+  renderVals() {
+    const d = String(this.props.disp ?? '1');
+    const st = this.state;
+    const n = d === '2' ? 1 : 4;
+    const sortides = [];
+    for (let i = 0; i < n; i++) {
+      const k = d + '-' + i;
+      const tira = d === '2' || st.modes[k] === 'tira';
+      const claus = tira ? ['t'] : ['0', '1', '2'];
+      const posa = (m) => () => this.setState((s) => ({ modes: { ...s.modes, [k]: m } }));
+      sortides.push({
+        titol: d === '2' ? 'Llum del focus' : 'Sortida ' + (i + 1),
+        canals: d === '2' ? 'canals 1 a 4' : 'canals ' + (i * 3 + 1) + ' a ' + (i * 3 + 3),
+        tria: d !== '2', esTira: tira, esLlums: !tira, posaTira: posa('tira'), posaLlums: posa('llums'),
+        fonsTira: tira ? '#5E35B1' : 'transparent', textTira: tira ? '#FFFFFF' : '#3F2380',
+        fonsLlums: tira ? 'transparent' : '#5E35B1', textLlums: tira ? '#3F2380' : '#FFFFFF',
+        elements: claus.map((c, j) => {
+          const id = k + '-' + c, on = st.ences === id;
+          return {
+            color: tira, sol: !tira,
+            nom: st.noms[id] ?? (tira ? 'Tira ' + (i + 1) : 'Llum ' + (i * 3 + j + 1)),
+            etiqueta: tira ? 'Nom del llum de color' : 'Nom del llum del canal ' + (i * 3 + j + 1),
+            escriu: (ev) => { const v = ev.target.value; this.setState((s) => ({ noms: { ...s.noms, [id]: v } })); },
+            prova: () => { clearTimeout(this.rellotge); this.setState({ ences: id }); this.rellotge = setTimeout(() => this.setState({ ences: '' }), 2500); },
+            txtProva: on ? 'Encès' : 'Prova', fonsProva: on ? '#5E35B1' : '#FFFFFF', textProva: on ? '#FFFFFF' : '#5E35B1'
+          };
+        })
+      });
+    }
+    return { sortides };
+  }
+}
+</script>
+</body>
+</html>

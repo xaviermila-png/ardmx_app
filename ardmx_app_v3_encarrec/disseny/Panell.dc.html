@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Llista i detall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px; color: #202124; font-family: Poppins, sans-serif">
+  <section style="flex: 1 1 290px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600">Xarxa</h1>
+    <div style="display: flex; justify-content: space-between; font-size: 14px; color: #5F6368"><span>Canals DMX ocupats</span><span>28 de 510</span></div>
+    <div style="display: flex; gap: 3px; height: 40px; font-size: 13px; font-weight: 500">
+      <div style="flex: 12 1 0; display: flex; align-items: center; justify-content: center; background: #5E35B1; color: #FFFFFF; border-radius: 8px 3px 3px 8px">1–12</div>
+      <div style="flex: 7 1 0; display: flex; align-items: center; justify-content: center; background: #7E57C2; color: #FFFFFF; border-radius: 3px">13–16</div>
+      <div style="flex: 12 1 0; display: flex; align-items: center; justify-content: center; background: #3F2380; color: #FFFFFF; border-radius: 3px">17–28</div>
+      <div style="flex: 9 1 0; display: flex; align-items: center; justify-content: center; background: #EFEAFB; color: #5E35B1; border-radius: 3px 8px 8px 3px">lliures</div>
+    </div>
+    <sc-for list="{{ llista }}" as="d" hint-placeholder-count="3">
+      <button type="button" aria-pressed="{{ d.triat }}" onClick="{{ d.tria }}" style="display: flex; align-items: center; gap: 14px; padding: 13px 14px; border: 1px solid {{ d.vora }}; border-radius: 14px; background: {{ d.fons }}; color: #202124; text-align: left; font-family: Poppins, sans-serif; cursor: pointer">
+        <span style="width: 8px; align-self: stretch; border-radius: 4px; background: {{ d.marca }}" aria-hidden="true"></span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">{{ d.nom }}</span><span style="font-size: 14px; color: #4A4458">{{ d.linia }}</span></span>
+      </button>
+    </sc-for>
+    <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; border: 0; border-radius: 12px; background: #5E35B1; color: #FFFFFF; font: 600 15px Poppins, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Afegeix un dispositiu</button>
+  </section>
+  <section style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 24px; line-height: 1.25; font-weight: 600">{{ nom }}</h2><span style="font-size: 15px; color: #5F6368">{{ tipus }}</span></div>
+      <div style="display: flex; align-items: center; gap: 16px; padding: 8px 8px 8px 16px; background: #EFEAFB; border-radius: 12px"><span style="font-size: 15px; color: #3F2380">Adreça DMX <strong style="font-size: 20px; font-weight: 600">{{ adreca }}</strong></span><button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #5E35B1; border-radius: 10px; background: #FFFFFF; color: #5E35B1; font: 500 14px Poppins, sans-serif">Canvia</button></div>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #5F6368">Posa un nom a cada llum. Amb «Prova» s'encén uns segons, i així saps quin és.</p>
+    <dc-import name="Sortides" disp="{{ id }}" hint-size="100%,560px"></dc-import>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":800}}'>
+class Component extends DCLogic {
+  state = { id: '1' };
+  renderVals() {
+    const D = [
+      { id: '1', nom: 'Llums de la cova', tipus: 'Descodificador de 12 canals', adreca: 1, linia: 'Descodificador · canals 1 a 12', marca: '#5E35B1' },
+      { id: '2', nom: 'Focus de la dreta', tipus: 'Focus RGBW, en mode de 4 canals', adreca: 13, linia: 'Focus RGBW · canals 13 a 16', marca: '#7E57C2' },
+      { id: '3', nom: 'Fons del cel', tipus: 'Descodificador de 12 canals', adreca: 17, linia: 'Descodificador · canals 17 a 28', marca: '#3F2380' }
+    ];
+    const x = D.find((d) => d.id === this.state.id);
+    return {
+      ...x,
+      llista: D.map((d) => ({ ...d, triat: d.id === x.id, tria: () => this.setState({ id: d.id }), fons: d.id === x.id ? '#EFEAFB' : '#FFFFFF', vora: d.id === x.id ? '#5E35B1' : '#DDD6EE' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

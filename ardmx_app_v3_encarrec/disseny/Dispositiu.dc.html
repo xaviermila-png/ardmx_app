@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Un dispositiu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}a{color:#5E35B1}a:hover{color:#3F2380}</style>
+</helmet>
+<div style="width: 390px; min-height: 1270px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 14px 16px 28px; background: #FAFAFA; color: #202124; font-family: Poppins, sans-serif">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Main.dc.html" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 12px; font-size: 15px; font-weight: 500; text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Xarxa</a>
+    <button type="button" aria-label="Més opcions" style="width: 44px; height: 44px; border: 0; background: none; color: #202124"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></button>
+  </header>
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">Llums de la cova</h1>
+    <p style="margin: 0; font-size: 15px; color: #5F6368">Descodificador de 12 canals</p>
+  </div>
+  <section style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: #EFEAFB; border-radius: 14px">
+    <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #4A4458">Adreça DMX</span><span style="font-size: 28px; line-height: 1.15; font-weight: 600; color: #3F2380">1</span><span style="font-size: 14px; color: #4A4458">Ocupa els canals 1 a 12</span></div>
+    <button type="button" style="min-height: 46px; padding: 0 18px; border: 1px solid #5E35B1; border-radius: 10px; background: #FFFFFF; color: #5E35B1; font: 500 15px Poppins, sans-serif">Canvia</button>
+  </section>
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <h2 style="margin: 4px 0 0; font-size: 20px; font-weight: 600">Què hi ha connectat</h2>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #5F6368">Posa un nom a cada llum. Amb «Prova» s'encén uns segons, i així saps quin és.</p>
+  </div>
+  <dc-import name="Sortides" disp="1" hint-size="358px,860px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1270}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

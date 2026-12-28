@@ -12,6 +12,7 @@ import '../../core/constants/app_version.dart';
 import '../../routing/app_router.dart';
 import '../../state/providers.dart';
 import '../../widgets/connection_badge.dart';
+import '../../widgets/pin_dialog.dart';
 
 /// A BLE scan starts automatically once permissions are granted (see
 /// [_initialize]), populating a dropdown the user picks from — a manual
@@ -169,6 +170,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   void _goToArdmxEvo() =>
       Navigator.of(context).pushReplacementNamed(AppRoutes.ardmxEvoMainMenu);
 
+  void _goToEvoV3() =>
+      Navigator.of(context).pushReplacementNamed(AppRoutes.evoV3);
+
   /// Where the "Menú" button / auto-redirect on connect should go — asks
   /// [DeviceIdentificationService] which product this is (V64 handshake,
   /// cached per-MAC after the first time — see that class) rather than
@@ -183,6 +187,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final service = ref.read(deviceIdentificationServiceProvider.notifier);
     final type = await service.identify();
     if (!mounted) return;
+
+    if (type == DeviceType.ardmxEvo &&
+        service.evoScreensNeeded == EvoScreens.needsFirmwareUpdate) {
+      _showFirmwareUpdateDialog();
+      await _disconnect();
+      return;
+    }
 
     if (service.requiresPin) {
       final verified = await _promptForPin(service);
@@ -208,12 +219,35 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           _goToArdmxOne();
         }
       case DeviceType.ardmxEvo:
-        _goToArdmxEvo();
+        if (service.evoScreensNeeded == EvoScreens.v3) {
+          _goToEvoV3();
+        } else {
+          _goToArdmxEvo();
+        }
       case DeviceType.ardmx4:
         _showManagedByClassicDialog();
       case DeviceType.unknown:
         break;
     }
+  }
+
+  void _showFirmwareUpdateDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Cal actualitzar l'EVO"),
+        content: const Text(
+          "Aquest EVO té una versió 3 del firmware massa antiga per a aquesta "
+          "app. Actualitza el firmware de l'EVO i torna a connectar.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text("D'acord"),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Shown when a Mega (ARDMX4, Bluetooth Classic) is somehow identified —
@@ -246,74 +280,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// see main.cpp's `gated` check, but staying "connected" with nothing
   /// usable is just confusing).
   Future<bool> _promptForPin(DeviceIdentificationService service) async {
-    final controller = TextEditingController();
-    var verified = false;
-    var checking = false;
-    String? error;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          Future<void> submit() async {
-            setDialogState(() {
-              checking = true;
-              error = null;
-            });
-            final ok = await service.verifyPin(controller.text);
-            if (ok) {
-              verified = true;
-              if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-            } else {
-              controller.clear();
-              setDialogState(() {
-                checking = false;
-                error = 'PIN incorrecte.';
-              });
-            }
-          }
-
-          return AlertDialog(
-            title: const Text('PIN de connexió'),
-            content: TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              maxLength: 4,
-              autofocus: true,
-              obscureText: true,
-              enabled: !checking,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                counterText: '',
-                errorText: error,
-                border: const OutlineInputBorder(),
-              ),
-              onSubmitted: (_) => submit(),
-            ),
-            actions: [
-              TextButton(
-                onPressed: checking
-                    ? null
-                    : () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel·la'),
-              ),
-              FilledButton(
-                onPressed: checking ? null : submit,
-                child: checking
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Entrar'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-
+    final verified = await promptForPin(context, service.verifyPin);
     if (!verified) {
       await _disconnect();
     }

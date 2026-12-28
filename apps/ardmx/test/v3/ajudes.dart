@@ -1,0 +1,106 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:ardmx/core/bluetooth/bluetooth_connection_service.dart';
+import 'package:ardmx/core/bluetooth/bluetooth_connection_state.dart';
+import 'package:ardmx/routing/app_router.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'evo_simulat.dart';
+
+/// El servei de Bluetooth de debò, però amb un EVO simulat a l'altra banda.
+class BluetoothSimulat extends BluetoothConnectionService {
+  BluetoothSimulat(this.evo);
+
+  final EvoSimulat evo;
+  static const aparell = DiscoveredDevice(address: 'AA', name: 'ARDMXEVO');
+
+  @override
+  Stream<List<int>> get incomingBytes => evo.entrada;
+
+  @override
+  Stream<List<DiscoveredDevice>> get bleScanResults =>
+      Stream.value(const [aparell]);
+
+  @override
+  Future<void> startBleScan() async {}
+
+  @override
+  Future<String?> lastKnownDeviceAddress() async => null;
+
+  bool get _connectat => state.status == BluetoothConnectionStatus.connected;
+
+  void _posa(BluetoothConnectionStatus status) =>
+      state = BluetoothConnectionState(
+        status: status,
+        deviceName: aparell.name,
+        deviceAddress: aparell.address,
+      );
+
+  @override
+  Future<void> connect(DiscoveredDevice device) async {
+    evo.autenticat = false;
+    _posa(BluetoothConnectionStatus.connected);
+  }
+
+  @override
+  Future<void> disconnect() async => cau();
+
+  /// Com si l'EVO s'hagués quedat sense corrent.
+  void cau() => _posa(BluetoothConnectionStatus.disconnected);
+
+  @override
+  void send(String raw) {
+    if (_connectat) evo.rep(raw);
+  }
+
+  @override
+  Future<void> sendAcknowledged(List<int> bytes) async {
+    if (!_connectat) throw StateError('Sense connexió');
+    evo.rep(utf8.decode(bytes));
+  }
+}
+
+void preparaPlataforma() {
+  SharedPreferences.setMockInitialValues({});
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(
+        const MethodChannel('flutter.baseflow.com/permissions/methods'),
+        (crida) async => crida.method == 'requestPermissions'
+            ? {for (final p in crida.arguments as List) p as int: 1}
+            : null,
+      );
+}
+
+/// Deixa passar un segon. pumpAndSettle no serveix: s'atura quan no hi ha res
+/// per pintar, encara que falti la resposta de l'EVO.
+Future<void> espera(WidgetTester tester) async {
+  for (var i = 0; i < 100; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+    // Alguns futurs (cancel·lar una subscripció) són de fora del rellotge
+    // simulat i només avancen amb el de debò.
+    if (i % 5 == 0) await tester.runAsync(() => Future<void>.value());
+  }
+}
+
+/// L'app sencera, des de la pantalla d'inici, amb un EVO simulat.
+Future<BluetoothSimulat> obreApp(WidgetTester tester, EvoSimulat evo) async {
+  preparaPlataforma();
+  final bluetooth = BluetoothSimulat(evo);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        bluetoothConnectionServiceProvider.overrideWith(() => bluetooth),
+      ],
+      child: const MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute),
+    ),
+  );
+  await espera(tester);
+  await tester.tap(find.text('Connectar'));
+  await espera(tester);
+  return bluetooth;
+}

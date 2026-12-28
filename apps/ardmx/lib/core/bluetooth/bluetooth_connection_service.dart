@@ -162,6 +162,14 @@ class BluetoothConnectionService extends Notifier<BluetoothConnectionState> {
   /// state before writing.
   void send(String raw) => _activeTransport?.send(raw);
 
+  /// Completes once the device has acknowledged [bytes] — unlike [send],
+  /// fails if there is no active connection.
+  Future<void> sendAcknowledged(List<int> bytes) async {
+    final transport = _activeTransport;
+    if (transport == null) throw StateError('Sense connexió');
+    await transport.sendAcknowledged(bytes);
+  }
+
   void _handleDrop({String? reason}) {
     debugPrint('BluetoothConnectionService: connection dropped: $reason');
     _inputSubscription?.cancel();

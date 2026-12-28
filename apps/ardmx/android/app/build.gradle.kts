@@ -40,6 +40,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // «prova» té un altre identificador i un altre nom: no substitueix l'app de
+    // la Play Store. Per defecte es compila aquesta (default-flavor, pubspec).
+    flavorDimensions += "canal"
+    productFlavors {
+        create("prova") {
+            dimension = "canal"
+            applicationIdSuffix = ".v3prova"
+            manifestPlaceholders["nomApp"] = "ARDMX v3 prova"
+        }
+        create("botiga") {
+            dimension = "canal"
+            manifestPlaceholders["nomApp"] = "ARDMX"
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {

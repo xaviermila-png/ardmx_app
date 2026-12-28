@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Xarxa al navegador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 900px; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #FAFAFA; color: #202124; font-family: Poppins, sans-serif">
+  <aside style="flex: 1 1 220px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 24px 16px; background: #FFFFFF; border-right: 1px solid #E5E7EB">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px"><span style="font-size: 17px; font-weight: 600">Cova dels pastors</span><span style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: #1E6B35"><span style="width: 9px; height: 9px; border-radius: 50%; background: #1E6B35" aria-hidden="true"></span>Connectat</span></div>
+    <nav aria-label="Seccions" style="display: flex; flex-wrap: wrap; gap: 4px">
+      <button type="button" aria-current="page" style="flex: 1 1 180px; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: 12px; background: #EFEAFB; color: #5E35B1; font: 600 15px Poppins, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>Xarxa</button>
+      <button type="button" style="flex: 1 1 180px; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: #4A4458; font: 500 15px Poppins, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="13" rx="2"></rect><path d="M8 3h11a2 2 0 0 1 2 2v11"></path></svg>Escenes</button>
+      <button type="button" style="flex: 1 1 180px; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: #4A4458; font: 500 15px Poppins, sans-serif"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4h-4"></path></svg>Cicle</button>
+    </nav>
+  </aside>
+  <main style="flex: 999 1 640px; min-width: 0; box-sizing: border-box; padding: 28px clamp(16px, 2.6vw, 40px) 40px">
+    <div style="max-width: 1240px"><dc-import name="Panell" hint-size="100%,760px"></dc-import></div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

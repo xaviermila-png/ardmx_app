@@ -118,6 +118,20 @@ class BleBluetoothTransport {
     characteristic.write(utf8.encode(raw), withoutResponse: true);
   }
 
+  /// Like [send], but completes only once the device has acknowledged every
+  /// byte, split to whatever fits in the negotiated MTU (the EVO reassembles
+  /// frames by itself). Used by the v3 screens, which send one message at a
+  /// time.
+  Future<void> sendAcknowledged(List<int> bytes) async {
+    final characteristic = _writeCharacteristic;
+    if (characteristic == null) throw StateError('Sense connexió');
+    final size = _device.mtuNow - 3;
+    for (var i = 0; i < bytes.length; i += size) {
+      final end = i + size < bytes.length ? i + size : bytes.length;
+      await characteristic.write(bytes.sublist(i, end));
+    }
+  }
+
   void dispose() {
     _connectionStateSubscription?.cancel();
     _notifySubscription?.cancel();

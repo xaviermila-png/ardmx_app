@@ -1,0 +1,529 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:ardmx/features/v3/comunicacio/enllac.dart';
+
+class _Dispositiu {
+  _Dispositiu(this.adreca, this.canals, this.model, this.nom);
+  int adreca, canals;
+  String model, nom;
+}
+
+class _Canal {
+  _Canal() {
+    buida();
+  }
+  late List<int> color, intensitat;
+  late List<List<int>> transicions; // [corba, inici, fi]
+  int dispositiu = 0, element = 0;
+  String atribut = '', nom = '';
+
+  void buida() {
+    color = List.filled(8, 0);
+    intensitat = List.filled(8, 255);
+    transicions = List.generate(8, (_) => [0, 0, 100]);
+    lliure();
+    nom = '';
+  }
+
+  void lliure() {
+    dispositiu = element = 0;
+    atribut = '';
+  }
+
+  int fin(int s) => (color[s] * intensitat[s] + 127) ~/ 255;
+}
+
+/// Un EVO v3 que contesta com el firmware (vegeu firmware_test.dart, que ho
+/// compara amb respostes del firmware de debò). [identitat] permet fer-lo
+/// passar per un altre model.
+class EvoSimulat implements EnllacEvo {
+  EvoSimulat({this.pin = '', this.identitat});
+
+  String pin;
+  String? identitat;
+  bool autenticat = false;
+
+  /// Bytes per paquet cap a l'app: 20 és el pitjor cas.
+  int mida = 20;
+  Duration retard = Duration.zero;
+
+  /// Trames que han arribat, sense `!` ni `$`.
+  final List<String> rebudes = [];
+
+  /// Quantes respostes s'han de perdre, o fer arribar tard.
+  int perd = 0;
+  int tard = 0;
+  Duration tardanca = Duration.zero;
+
+  /// Respostes que falten per enviar, i el màxim que n'hi ha hagut alhora.
+  int enCurs = 0, maximEnCurs = 0;
+
+  final _sortida = StreamController<List<int>>.broadcast();
+  Future<void> _ordre = Future.value();
+  String _trama = '';
+
+  @override
+  Stream<List<int>> get entrada => _sortida.stream;
+
+  @override
+  Future<void> envia(List<int> bytes) async => rep(utf8.decode(bytes));
+
+  void rep(String text) {
+    for (final c in text.split('')) {
+      if (c == '!') {
+        _trama = '';
+      } else if (c == r'$') {
+        rebudes.add(_trama);
+        final r = respon(_trama);
+        if (r != null) _contesta(r);
+        _trama = '';
+      } else {
+        _trama += c;
+      }
+    }
+  }
+
+  void _contesta(String r) {
+    if (perd > 0) {
+      perd--;
+      return;
+    }
+    var espera = retard;
+    if (tard > 0) {
+      tard--;
+      espera = tardanca;
+    }
+    enCurs++;
+    if (enCurs > maximEnCurs) maximEnCurs = enCurs;
+    // En ordre: una resposta tardana endarrereix les següents.
+    _ordre = _ordre.then((_) async {
+      await Future<void>.delayed(espera);
+      final b = utf8.encode(r);
+      for (var i = 0; i < b.length; i += mida) {
+        final fi = i + mida < b.length ? i + mida : b.length;
+        if (!_sortida.isClosed) _sortida.add(b.sublist(i, fi));
+      }
+      enCurs--;
+    });
+  }
+
+  Future<void> tanca() => _sortida.close();
+
+  // ---- El firmware ----
+
+  final _d = <int, _Dispositiu>{};
+  final _c = List.generate(512, (_) => _Canal());
+  int _numeroCanals = 102;
+  int _escenes = 4;
+  int escenaVista = 1;
+  final _durades = List.filled(16, 50);
+  final _noms = List.filled(8, '');
+  String pessebre = '';
+
+  static int _enter(String t, [int xifres = 3]) =>
+      RegExp('^[0-9]{1,$xifres}\$').hasMatch(t) ? int.parse(t) : -1;
+
+  static String _net(String t, int maxim) {
+    var b = utf8.encode(t.replaceAll(RegExp(r'[!$|]'), ''));
+    if (b.length > maxim) {
+      var tall = maxim;
+      while (tall > 0 && (b[tall] & 0xC0) == 0x80) {
+        tall--;
+      }
+      b = b.sublist(0, tall);
+    }
+    return utf8.decode(b);
+  }
+
+  /// La resposta sencera a una trama sense `!` ni `$`, o null.
+  String? respon(String trama) {
+    final m = RegExp(r'^V(\d+)=(.*)$').firstMatch(trama);
+    if (m == null) return null;
+    final v = int.parse(m[1]!);
+    final x = m[2]!;
+    if (pin.isNotEmpty && !autenticat && ![64, 73, 75].contains(v)) return null;
+    final r = _respon(v, x);
+    return r == null ? null : '!V${v.toString().padLeft(2, '0')}=$r\$';
+  }
+
+  String? _respon(int v, String x) {
+    final c = x.split('|');
+    if (v >= 80 && v <= 84 && c.length > 20) return 'ERROR|${_massa(v)}';
+    switch (v) {
+      case 64:
+        return identitat ??
+            '{"tipus":"ARDMX_EVO","firmware":"3.0.0","num_canals_max":510,'
+                '"pin":${pin.isNotEmpty},"escenes_max":8,"dispositius_max":32}';
+      case 68:
+        if (x != '?') pessebre = _net(x, 96);
+        return pessebre;
+      case 73:
+        autenticat = pin.isNotEmpty && x == pin;
+        return autenticat ? 'OK' : 'ERROR';
+      case 79:
+        return _v79(c);
+      case 80:
+        return x == '?' ? (_d.keys.toList()..sort()).join(',') : _v80(c);
+      case 81:
+        return _v81(c);
+      case 82:
+        return _v82(c);
+      case 83:
+        return _v83(c);
+      case 84:
+        return x == '?' ? '0|$_escenes|8' : _v84(c);
+      case 85:
+        final e = _enter(x);
+        if (e < 1 || e > _escenes) return 'ERROR|escena';
+        escenaVista = e;
+        return '$e';
+    }
+    return null;
+  }
+
+  static String _massa(int v) => switch (v) {
+    83 => 'camps',
+    84 => 'escena',
+    _ => 'dispositiu',
+  };
+
+  String _v79(List<String> c) {
+    if (c.length < 3 || c.length > 18) return 'ERROR|camps';
+    final n = c.length - 2, canal = _enter(c[0]), escena = _enter(c[1]);
+    if (canal < 1 || canal + n - 1 > _numeroCanals) return 'ERROR|canal';
+    if (escena < 1 || escena > 8) return 'ERROR|escena';
+    final vals = c.skip(2).map(_enter).toList();
+    if (vals.any((v) => v < 0 || v > 255)) return 'ERROR|valor';
+    final canals = [for (var k = 0; k < n; k++) canal - 1 + k];
+    _posaFinals(canals, vals, escena - 1);
+    return '$canal|$escena|${canals.map((i) => _c[i].fin(escena - 1)).join('|')}';
+  }
+
+  static bool _color(String a) => 'RGBW'.contains(a);
+
+  List<int> _canals(int n, int e) {
+    final d = _d[n];
+    return [
+      if (d != null)
+        for (var i = d.adreca - 1; i < d.adreca - 1 + d.canals; i++)
+          if (_c[i].dispositiu == n && _c[i].element == e) i,
+    ];
+  }
+
+  static bool _virtual(Iterable<String> a) =>
+      a.contains('R') && a.contains('G') && a.contains('B') && !a.contains('I');
+
+  bool _esVirtual(List<int> canals) =>
+      _virtual(canals.map((i) => _c[i].atribut));
+
+  void _separa(List<int> canals, List<int> finals, int s) {
+    var maxim = 0;
+    for (final (k, i) in canals.indexed) {
+      if (_color(_c[i].atribut) && finals[k] > maxim) maxim = finals[k];
+    }
+    for (final (k, i) in canals.indexed) {
+      if (!_color(_c[i].atribut)) continue;
+      _c[i].intensitat[s] = maxim;
+      if (maxim > 0) {
+        _c[i].color[s] = (finals[k] * 255 + maxim ~/ 2) ~/ maxim;
+      }
+    }
+  }
+
+  void _posaFinals(List<int> canals, List<int> finals, int s) {
+    for (final (k, i) in canals.indexed) {
+      final el = _canals(_c[i].dispositiu, _c[i].element);
+      if (_c[i].dispositiu == 0 || !_color(_c[i].atribut) || !_esVirtual(el)) {
+        _c[i].color[s] = finals[k];
+        _c[i].intensitat[s] = 255;
+        continue;
+      }
+      var canvia = false;
+      final f = [
+        for (final j in el)
+          () {
+            final m = canals.indexOf(j);
+            final vell = _c[j].fin(s);
+            if (m < 0 || !_color(_c[j].atribut) || vell == finals[m]) {
+              return vell;
+            }
+            canvia = true;
+            return finals[m];
+          }(),
+      ];
+      if (canvia) _separa(el, f, s);
+    }
+  }
+
+  String _dispositiu(int n) {
+    final d = _d[n];
+    return d == null
+        ? '$n|0'
+        : '$n|${d.adreca}|${d.canals}|${d.model}|${d.nom}';
+  }
+
+  void _buida(int primer, int quants) {
+    for (var i = primer; i < primer + quants; i++) {
+      _c[i].buida();
+    }
+  }
+
+  String _v80(List<String> c) {
+    final n = _enter(c[0]);
+    if (n < 1 || n > 32) return 'ERROR|dispositiu';
+    if (c.length == 1) return _dispositiu(n);
+    final adreca = _enter(c[1]);
+    final d = _d[n];
+    if (c.length == 2 && adreca == 0) {
+      if (d != null) _buida(d.adreca - 1, d.canals);
+      _d.remove(n);
+      return _dispositiu(n);
+    }
+    final canals = c.length == 5 ? _enter(c[2]) : -1;
+    if (adreca < 1 || canals < 1 || adreca + canals - 1 > 510) {
+      return 'ERROR|canals';
+    }
+    for (var o = 1; o <= 32; o++) {
+      final x = _d[o];
+      if (o == n || x == null) continue;
+      if (adreca <= x.adreca + x.canals - 1 &&
+          x.adreca <= adreca + canals - 1) {
+        return 'ERROR|trepitja|$o';
+      }
+    }
+    if (d != null) {
+      final vell = d.adreca - 1, nou = adreca - 1;
+      if (canals < d.canals) {
+        for (var e = 1; e <= 255; e++) {
+          final el = _canals(n, e);
+          final queden = el.where((i) => i < vell + canals).toList();
+          if (queden.length == el.length) continue;
+          _defineix(n, e, [
+            for (final i in queden) (i, _c[i].atribut),
+          ], _c[el.first].nom);
+        }
+        _buida(vell + canals, d.canals - canals);
+      }
+      final comuns = canals < d.canals ? canals : d.canals;
+      if (nou != vell) {
+        final bloc = _c.sublist(vell, vell + comuns);
+        for (var i = 0; i < comuns; i++) {
+          _c[vell + i] = _Canal();
+        }
+        for (var i = 0; i < comuns; i++) {
+          _c[nou + i] = bloc[i];
+        }
+      }
+    }
+    _d[n] = _Dispositiu(adreca, canals, _net(c[3], 32), _net(c[4], 24));
+    for (final x in _d.values) {
+      if (x.adreca + x.canals - 1 > _numeroCanals) {
+        _numeroCanals = x.adreca + x.canals - 1;
+      }
+    }
+    return _dispositiu(n);
+  }
+
+  String _element(int n, int e) {
+    final el = _canals(n, e);
+    if (el.isEmpty) return '$n|$e|';
+    final base = _d[n]!.adreca - 2;
+    return '$n|$e|${_c[el.first].nom}'
+        '${el.map((i) => '|${_c[i].atribut}:${i - base}').join()}';
+  }
+
+  static (String, int)? _atribut(String t) {
+    if (t.length < 3 || t[1] != ':') return null;
+    final n = _enter(t.substring(2));
+    return 'IRGBWEX'.contains(t[0]) && n >= 0 ? (t[0], n) : null;
+  }
+
+  String _v81(List<String> c) {
+    final n = _enter(c[0]);
+    final d = _d[n];
+    if (d == null) return 'ERROR|dispositiu';
+    if (c.length == 1) {
+      return '$n|${[for (var e = 1; e <= 255; e++)
+        if (_canals(n, e).isNotEmpty) e].join(',')}';
+    }
+    final e = _enter(c[1]);
+    if (e < 1 || e > 255) return 'ERROR|element';
+    if (c.length == 2) return _element(n, e);
+    final nous = <(String, int)>[];
+    for (final t in c.skip(3)) {
+      final a = _atribut(t);
+      if (a == null) return 'ERROR|atribut';
+      if (a.$2 < 1 || a.$2 > d.canals) return 'ERROR|canal';
+      if (nous.any((x) => x.$2 == a.$2 || (x.$1 == a.$1 && a.$1 != 'X'))) {
+        return 'ERROR|repetit';
+      }
+      final g = _c[d.adreca + a.$2 - 2];
+      if (g.dispositiu != 0 && g.element != e) {
+        return 'ERROR|ocupat|${g.element}';
+      }
+      nous.add(a);
+    }
+    _defineix(n, e, [
+      for (final a in nous) (d.adreca + a.$2 - 2, a.$1),
+    ], _net(c[2], 15));
+    return _element(n, e);
+  }
+
+  void _defineix(int n, int e, List<(int, String)> nous, String nom) {
+    final vell = _canals(n, e);
+    nous = [...nous]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final i in [...vell, ...nous.map((x) => x.$1)]) {
+      _c[i].nom = '';
+    }
+    if (nous.isNotEmpty) _c[nous.first.$1].nom = nom;
+    if (vell.length == nous.length &&
+        nous.indexed.every(
+          (x) => vell[x.$1] == x.$2.$1 && _c[x.$2.$1].atribut == x.$2.$2,
+        )) {
+      return;
+    }
+
+    final eraVirtual = _esVirtual(vell);
+    final colorVell = <String, List<int>>{}, finalVell = <String, List<int>>{};
+    var intensitatVella = List.filled(8, 0);
+    if (eraVirtual) {
+      for (final i in vell.where((i) => _color(_c[i].atribut))) {
+        colorVell[_c[i].atribut] = [..._c[i].color];
+        finalVell[_c[i].atribut] = [for (var s = 0; s < 8; s++) _c[i].fin(s)];
+        intensitatVella = [..._c[i].intensitat];
+      }
+    }
+    final origen = vell.isNotEmpty ? vell.first : nous.firstOrNull?.$1;
+    final tr = origen == null
+        ? const <List<int>>[]
+        : [
+            for (final t in _c[origen].transicions) [...t],
+          ];
+
+    for (final i in {...vell, ...nous.map((x) => x.$1)}) {
+      _c[i].lliure();
+      for (var s = 0; s < 8; s++) {
+        _c[i].color[s] = _c[i].fin(s);
+        _c[i].intensitat[s] = 255;
+      }
+    }
+    for (final (i, a) in nous) {
+      _c[i]
+        ..dispositiu = n
+        ..element = e
+        ..atribut = a
+        ..transicions = [
+          for (final t in tr) [...t],
+        ];
+    }
+    if (!_virtual(nous.map((x) => x.$2))) return;
+
+    for (var s = 0; s < 8; s++) {
+      final finals = [for (final (i, _) in nous) _c[i].fin(s)];
+      var mateixos = eraVirtual;
+      for (final (k, (i, a)) in nous.indexed) {
+        if (!_color(a)) continue;
+        if (finals[k] != (finalVell[a]?[s] ?? 0)) mateixos = false;
+        _c[i].color[s] = colorVell[a]?[s] ?? (a == 'W' ? 0 : 255);
+        _c[i].intensitat[s] = intensitatVella[s];
+      }
+      if (!mateixos) _separa([for (final x in nous) x.$1], finals, s);
+    }
+  }
+
+  String? _falta(int n, int e) {
+    if (!_d.containsKey(n)) return 'ERROR|dispositiu';
+    return e < 1 || e > 255 || _canals(n, e).isEmpty ? 'ERROR|element' : null;
+  }
+
+  String _v82(List<String> c) {
+    if (c.length < 3) return 'ERROR|dispositiu';
+    final n = _enter(c[0]), e = _enter(c[1]), escena = _enter(c[2]);
+    final falta = _falta(n, e);
+    if (falta != null) return falta;
+    if (escena < 1 || escena > 8) return 'ERROR|escena';
+    final s = escena - 1, el = _canals(n, e), virt = _esVirtual(el);
+    final canvis = <(int, int)>[];
+    for (final t in c.skip(3)) {
+      final a = _atribut(t);
+      if (a == null || a.$2 > 255) return 'ERROR|atribut';
+      final i = virt && a.$1 == 'I'
+          ? -1
+          : el.where((i) => _c[i].atribut == a.$1).firstOrNull;
+      if (i == null) return 'ERROR|atribut';
+      canvis.add((i, a.$2));
+    }
+    for (final (i, v) in canvis) {
+      if (i >= 0) {
+        _c[i].color[s] = v;
+      } else {
+        for (final j in el.where((j) => _color(_c[j].atribut))) {
+          _c[j].intensitat[s] = v;
+        }
+      }
+    }
+    return '$n|$e|$escena${el.map((i) => '|${_c[i].atribut}:${_c[i].color[s]}').join()}'
+        '${virt ? '|I:${_c[el.lastWhere((i) => _color(_c[i].atribut))].intensitat[s]}' : ''}';
+  }
+
+  String _v83(List<String> c) {
+    if (c.length != 3 && c.length != 6) return 'ERROR|camps';
+    final n = _enter(c[0]), e = _enter(c[1]), t = _enter(c[2]);
+    final falta = _falta(n, e);
+    if (falta != null) return falta;
+    if (t < 1 || t > 8) return 'ERROR|transicio';
+    final el = _canals(n, e);
+    if (c.length == 6) {
+      final corba = _enter(c[3]), inici = _enter(c[4]), fi = _enter(c[5]);
+      if (corba < 0 || corba > 3) return 'ERROR|corba';
+      if (inici < 0 || fi > 100 || inici > fi || (corba == 1 && inici != fi)) {
+        return 'ERROR|percentatge';
+      }
+      for (final i in el) {
+        _c[i].transicions[t - 1] = [corba, inici, fi];
+      }
+    }
+    return '$n|$e|$t|${_c[el.first].transicions[t - 1].join('|')}';
+  }
+
+  int _cicle(int escenes) =>
+      _durades.take(escenes * 2).fold(0, (a, b) => a + b);
+
+  bool _massaLlarg(int ds) => ds > 42000 && ds > _cicle(_escenes);
+
+  String _v84(List<String> c) {
+    final e = _enter(c[0]);
+    if (e < 0 || e > 8) return 'ERROR|escena';
+    if (e == 0) {
+      if (c.length > 2) return 'ERROR|camps';
+      if (c.length == 2) {
+        final nombre = _enter(c[1]);
+        if (nombre < 1 || nombre > 8) return 'ERROR|nombre';
+        if (nombre != _escenes && _massaLlarg(_cicle(nombre))) {
+          return 'ERROR|cicle';
+        }
+        _escenes = nombre;
+      }
+      return '0|$_escenes|8';
+    }
+    final f = (e - 1) * 2;
+    if (c.length != 1) {
+      if (c.length != 4) return 'ERROR|camps';
+      final durada = _enter(c[2], 5), transicio = _enter(c[3], 5);
+      if (durada < 1 || transicio < 1 || durada > 65535 || transicio > 65535) {
+        return 'ERROR|durada';
+      }
+      final activa = e <= _escenes;
+      final total =
+          (activa ? _cicle(_escenes) - _durades[f] - _durades[f + 1] : 0) +
+          durada +
+          transicio;
+      if (activa ? _massaLlarg(total) : total > 42000) return 'ERROR|cicle';
+      _durades[f] = durada;
+      _durades[f + 1] = transicio;
+      _noms[e - 1] = _net(c[1], 24);
+    }
+    return '$e|${_noms[e - 1]}|${_durades[f]}|${_durades[f + 1]}';
+  }
+}
