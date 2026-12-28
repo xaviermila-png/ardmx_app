@@ -1,0 +1,25 @@
+import 'dart:ui';
+
+/// Colors de la v3, junts perquè siguin fàcils de canviar.
+class ColorsV3 {
+  const ColorsV3._();
+
+  static const morat = Color(0xFF5E35B1);
+  static const moratFosc = Color(0xFF3F2380);
+  static const moratClar = Color(0xFF7E57C2);
+  static const moratFons = Color(0xFFEFEAFB);
+
+  static const text = Color(0xFF202124);
+  static const textFluix = Color(0xFF5F6368);
+  static const vora = Color(0xFFDDD6EE);
+  static const voraCamp = Color(0xFF85808F);
+
+  static const be = Color(0xFF1E6B35);
+  static const mal = Color(0xFFA8321A);
+
+  /// Un per dispositiu, per ordre d'adreça; després es repeteixen.
+  static const dispositius = [morat, moratClar, moratFosc];
+
+  static Color dispositiu(int posicio) =>
+      dispositius[posicio % dispositius.length];
+}

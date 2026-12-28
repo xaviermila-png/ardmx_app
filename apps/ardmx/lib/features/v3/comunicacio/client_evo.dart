@@ -1,7 +1,9 @@
+import 'dart:convert';
+
 import '../dades/model.dart';
 import 'cua_missatges.dart';
 
-/// Els missatges V79 a V85 del firmware v3, amb tipus. Cada mètode torna el que
+/// Els missatges V79 a V89 del firmware v3, amb tipus. Cada mètode torna el que
 /// l'EVO diu que ha quedat desat, no el que s'ha demanat.
 class ClientEvo {
   const ClientEvo(this._cua);
@@ -10,6 +12,14 @@ class ClientEvo {
 
   static final _llista = RegExp(r'^(\d+(,\d+)*)?$');
   static final _atribut = RegExp(r'^([IRGBWEX]):(\d+)$');
+
+  Future<VersioFirmware> firmware() async {
+    final id = jsonDecode(
+      await _cua.demana(64, '?', esLaMeva: (r) => r.endsWith('}')),
+    );
+    final v = '${id['firmware']}'.split('.').map(int.tryParse).toList();
+    return (v.firstOrNull ?? 0, v.elementAtOrNull(1) ?? 0);
+  }
 
   Future<String> pessebre() => _cua.demana(68, '?', esLaMeva: (_) => true);
 
@@ -220,6 +230,62 @@ class ClientEvo {
   /// Atura el cicle i ensenya l'escena al pessebre.
   Future<void> mostraEscena(int numero) =>
       _cua.demana(85, '$numero', esLaMeva: (r) => r == '$numero');
+
+  // ---- V87: prova d'un element (firmware 3.1) ----
+
+  /// Fa pampallugues i torna quanta estona. No es reintenta: si es perdés la
+  /// resposta, el llum tornaria a començar quan ja no s'espera.
+  Future<Duration> prova(IdElement id) async {
+    final forma = RegExp('^${id.dispositiu}\\|${id.element}\\|(\\d+)\$');
+    final r = await _cua.demana(
+      87,
+      '${id.dispositiu}|${id.element}',
+      esLaMeva: forma.hasMatch,
+      reintenta: false,
+    );
+    return Duration(milliseconds: int.parse(forma.firstMatch(r)![1]!) * 100);
+  }
+
+  // ---- V89: una escena de cop (firmware 3.1) ----
+
+  /// Els elements de [d] que van després del número [desDe], fins on caben en
+  /// un tros. [segueix] és d'on cal continuar, o 0 si ja són tots.
+  Future<({int segueix, Map<IdElement, (ValorsElement, Transicio)> elements})>
+  trosEscena(DispositiuEvo d, int escena, int desDe) async {
+    final forma = RegExp(
+      '^$escena\\|${d.numero}\\|$desDe\\|(\\d+)\\|(\\d+)\\|(.*)\$',
+    );
+    final r = await _cua.demana(
+      89,
+      '$escena|${d.numero}|$desDe',
+      esLaMeva: (r) {
+        final m = forma.firstMatch(r);
+        // Si s'ha perdut un paquet pel camí, la llargada no quadra.
+        return m != null && '${m[3]!.length}' == m[2];
+      },
+    );
+    final m = forma.firstMatch(r)!;
+    final elements = <IdElement, (ValorsElement, Transicio)>{};
+    for (final text in m[3]!.split('|').where((t) => t.isNotEmpty)) {
+      final [numero, valors, transicio] = text.split(':');
+      final id = (dispositiu: d.numero, element: int.parse(numero));
+      final e = d.elements.where((e) => e.id == id).firstOrNull;
+      final v = _numeros(valors), t = _numeros(transicio);
+      // Si no té la forma que toca, l'element ha canviat: es queda sense llegir.
+      if (e == null ||
+          v.length != e.atributs.length + (e.intensitatVirtual ? 1 : 0)) {
+        continue;
+      }
+      elements[id] = (
+        ValorsElement(
+          List.unmodifiable(v.take(e.atributs.length)),
+          e.intensitatVirtual ? v.last : null,
+        ),
+        Transicio(Corba.values.firstWhere((c) => c.codi == t[0]), t[1], t[2]),
+      );
+    }
+    return (segueix: int.parse(m[1]!), elements: elements);
+  }
 
   static List<int> _numeros(String text) =>
       text.isEmpty ? const [] : text.split(',').map(int.parse).toList();

@@ -9,8 +9,8 @@ import 'trames.dart';
 /// següent. La cua de l'EVO és de 8 trossos i el que no hi cap es perd sense
 /// avisar.
 ///
-/// Tots els missatges de V79 a V85 es poden repetir sense canviar el resultat,
-/// i per això es poden reintentar.
+/// Els missatges de V79 a V85 i V89 es poden repetir sense canviar el resultat,
+/// i per això es poden reintentar. V87 no: tornaria a començar la prova.
 class CuaMissatges {
   CuaMissatges(
     this._enllac, {
@@ -48,9 +48,12 @@ class CuaMissatges {
     int index,
     String cos, {
     required bool Function(String resposta) esLaMeva,
+    bool reintenta = true,
   }) {
     final tall = _tall;
-    final feina = _cua.then((_) => _demana(tall, index, cos, esLaMeva));
+    final feina = _cua.then(
+      (_) => _demana(tall, index, cos, esLaMeva, reintenta ? reintents : 0),
+    );
     _cua = feina.then((_) {}, onError: (_) {});
     return feina;
   }
@@ -73,6 +76,7 @@ class CuaMissatges {
     int index,
     String cos,
     bool Function(String) esLaMeva,
+    int reintents,
   ) async {
     for (var intent = 0; intent <= reintents; intent++) {
       if (_potArribarTard) await _buida(tall);

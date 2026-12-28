@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'package:flutter/rendering.dart';
 
 /// Mides de la v3, juntes perquè siguin fàcils de canviar.
 class MidesV3 {
@@ -10,6 +10,17 @@ class MidesV3 {
   static const alcadaLlistaIDetall = 480.0;
 
   static const boto = 48.0;
+  static const radiBoto = 12.0;
+  static const radiTargeta = 14.0;
+
+  /// En una pantalla ampla però d'una sola columna, el contingut no s'estira més.
+  static const ampladaMaxima = 640.0;
+  static const marge = 16.0;
+
+  /// Amplada mínima perquè el títol i l'adreça vagin de costat.
+  static const ampladaTitolIAdreca = 560.0;
+
+  static const dialeg = BoxConstraints(minWidth: 280, maxWidth: 460);
 }
 
 /// Llista i detall junts (tauleta) o una pantalla cada vegada (mòbil). Es

@@ -4,7 +4,7 @@ import 'package:ardmx/features/ardmx_one/ardmx_one_screen.dart';
 import 'package:ardmx/features/ardmx_one_v2/ardmx_one_v2_main_menu_screen.dart';
 import 'package:ardmx/features/splash/splash_screen.dart';
 import 'package:ardmx/features/v3/comu/mides.dart';
-import 'package:ardmx/features/v3/pagina_base.dart';
+import 'package:ardmx/features/v3/pagina_v3.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,7 +42,7 @@ void main() {
       ('l’EVO v2', identitat('ARDMX_EVO', '2.2.0'), ArdmxEvoMainMenuScreen),
       ('l’One v1', identitat('ARDMX_ONE', '1.0.0'), ArdmxOneScreen),
       ('l’One v2', identitat('ARDMX_ONE', '2.0.0'), ArdmxOneV2MainMenuScreen),
-      ('l’EVO v3', null, PaginaBase),
+      ('l’EVO v3', null, PaginaV3),
     ]) {
       testWidgets(nom, (tester) async {
         // Les pantalles v2 no caben a la finestra de les proves (800 x 600).
@@ -68,7 +68,7 @@ void main() {
     await tester.tap(find.text("D'acord"));
     await espera(tester);
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.byType(PaginaBase), findsNothing);
+    expect(find.byType(PaginaV3), findsNothing);
     expect(
       tester
           .widget<FilledButton>(
@@ -93,7 +93,7 @@ void main() {
       final evo = EvoSimulat(pin: '1234')..pessebre = 'La cova';
       final bluetooth = await obreApp(tester, evo);
       expect(find.text('PIN de connexió'), findsOneWidget);
-      expect(find.byType(PaginaBase), findsNothing);
+      expect(find.byType(PaginaV3), findsNothing);
       await escriu(tester, '9999');
       expect(find.text('PIN incorrecte.'), findsOneWidget);
       await escriu(tester, '1234');

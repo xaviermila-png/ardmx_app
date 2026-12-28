@@ -24,7 +24,7 @@ import '../features/splash/splash_screen.dart';
 import '../features/system_config/config_json.dart';
 import '../features/tools/tools_screen.dart';
 import '../features/v3/comu/tema.dart';
-import '../features/v3/pagina_base.dart';
+import '../features/v3/pagina_v3.dart';
 import '../state/providers.dart';
 
 class AppRoutes {
@@ -120,7 +120,7 @@ class AppRoutes {
       credits => (BuildContext context) => const CreditsScreen(),
       evoV3 =>
         (BuildContext context) =>
-            Theme(data: TemaV3.clar, child: const PaginaBase()),
+            Theme(data: TemaV3.clar, child: const PaginaV3()),
       debug => (BuildContext context) => const DebugScreen(),
       ardmxEvoMainMenu =>
         (BuildContext context) => const ArdmxEvoMainMenuScreen(),

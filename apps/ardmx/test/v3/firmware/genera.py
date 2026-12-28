@@ -4,7 +4,7 @@ proves contesta exactament el mateix.
 
     python test/v3/firmware/genera.py [carpeta del firmware v3]
 
-Cal tornar-lo a executar si el firmware canvia els missatges V79 a V85.
+Cal tornar-lo a executar si el firmware canvia els missatges V79 a V89.
 """
 import pathlib, random, sys, tempfile
 
@@ -32,7 +32,7 @@ def element(e):
 
 
 def missatge():
-    t = r.randrange(100)
+    t = r.randrange(112)
     if t < 6: return f'80={n()}|{r.randint(0, 110)}|{r.choice([12, 12, 12, 12, 8, 3, 0])}|model-{r.randint(1, 9)}|{r.choice(NOMS)}'
     if t < 9: return f'80={r.choice(["?", "?", n(), n(), n(), n(), str(n()) + "|0"])}'
     if t < 24:
@@ -51,7 +51,9 @@ def missatge():
     if t < 95: return f'84={esc()}|{r.choice(NOMS)}|{ds()}|{ds()}'
     if t < 97: return f'84={r.choice(["?", esc(), f"0|{esc()}"])}'
     if t < 99: return f'85={esc()}'
-    return f'68={r.choice(NOMS + ["?"])}'
+    if t < 100: return f'68={r.choice(NOMS + ["?"])}'
+    if t < 104: return '87=' + r.choice(['0', f'{n()}', f'{n()}|{n(5)}', f'{n()}|{n(5)}', f'{n()}|{n(5)}', '1|1|1'])
+    return f'89={esc()}|{n()}' + r.choice(['|0', '|0', '|0', f'|{r.randint(0, 6)}', f'|{r.choice([255, 256, "x"])}', '', '|0|0'])
 
 
 prova.OBRA.mkdir(parents=True, exist_ok=True)

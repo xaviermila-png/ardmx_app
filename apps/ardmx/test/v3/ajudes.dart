@@ -99,7 +99,10 @@ Future<BluetoothSimulat> obreApp(WidgetTester tester, EvoSimulat evo) async {
       overrides: [
         bluetoothConnectionServiceProvider.overrideWith(() => bluetooth),
       ],
-      child: const MaterialApp(onGenerateRoute: AppRoutes.onGenerateRoute),
+      child: const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+      ),
     ),
   );
   await espera(tester);

@@ -16,7 +16,7 @@ enum FaseSessio {
   /// Encara s'està llegint l'EVO.
   llegint,
 
-  /// Tot llegit: es pot treballar.
+  /// Es pot treballar. Encara pot faltar alguna escena per llegir.
   aPunt,
 
   /// Connectat, però no s'ha pogut llegir.
@@ -33,6 +33,7 @@ class SessioEvo {
     this.error,
     this.estat = const EstatEvo(),
     this.pendents = const {},
+    this.feina,
   });
 
   final FaseSessio fase;
@@ -47,7 +48,10 @@ class SessioEvo {
   /// El que l'usuari està movent i l'EVO encara no ha confirmat.
   final Map<IdEstat, CanviValors> pendents;
 
-  bool get potCanviar => fase == FaseSessio.aPunt;
+  /// El canvi que s'està fent (vegeu [ControlSessio.fesFeina]), per dir-ho.
+  final String? feina;
+
+  bool get potCanviar => fase == FaseSessio.aPunt && feina == null;
 
   /// Per pintar: el que té l'EVO amb els controls que s'estan movent a sobre.
   ValorsElement? valors(IdEstat id) {
@@ -58,14 +62,17 @@ class SessioEvo {
 
   SessioEvo amb({
     FaseSessio? fase,
+    double? progres,
     EstatEvo? estat,
     Map<IdEstat, CanviValors>? pendents,
+    String? Function()? feina,
   }) => SessioEvo(
     fase: fase ?? this.fase,
-    progres: progres,
+    progres: progres ?? this.progres,
     error: error,
     estat: estat ?? this.estat,
     pendents: pendents ?? this.pendents,
+    feina: feina == null ? this.feina : feina(),
   );
 }
 
@@ -88,6 +95,9 @@ class ControlSessio extends Notifier<SessioEvo> {
   /// Una lectura nova, o un tall, fa que la que hi havia ja no compti.
   int _lectura = 0;
 
+  /// Escenes que s'han de llegir abans que les altres.
+  final _primeres = <int>[];
+
   @override
   SessioEvo build() {
     _cua = ref.watch(cuaEvoProvider);
@@ -109,69 +119,243 @@ class ControlSessio extends Notifier<SessioEvo> {
     return const SessioEvo();
   }
 
-  /// Llegeix tot el que té l'EVO. Es crida en entrar i en tornar a connectar,
-  /// quan ja s'ha comprovat el PIN.
+  EstatEvo get estatEvo => state.estat;
+
+  /// Llegeix el que té l'EVO. Es crida en entrar i en tornar a connectar, quan
+  /// ja s'ha comprovat el PIN. Acaba quan té els dispositius, els elements i la
+  /// primera escena; la resta es llegeix per darrere.
   Future<void> llegeixTot() async {
     final lectura = ++_lectura;
+    _primeres.clear();
     state = const SessioEvo();
     final deixaRapida = _rapida.demana();
     try {
-      final estat = await _llegeix((fet, total) {
-        if (lectura == _lectura) state = SessioEvo(progres: fet / total);
-      });
+      await _llegeixBase(lectura);
+      await _omple(lectura, nomes: 1);
       if (lectura != _lectura) return;
-      state = SessioEvo(fase: FaseSessio.aPunt, estat: estat);
+      state = state.amb(fase: FaseSessio.aPunt);
+      unawaited(_ompleResta(lectura));
     } on ErrorComunicacio catch (e) {
-      if (lectura != _lectura) return;
-      state = SessioEvo(fase: FaseSessio.error, error: e);
+      _haFallat(lectura, e);
     } finally {
       deixaRapida();
     }
   }
 
-  Future<EstatEvo> _llegeix(void Function(int fet, int total) avanca) async {
+  void _haFallat(int lectura, ErrorComunicacio e) {
+    if (lectura != _lectura) return;
+    _lectura++;
+    state = SessioEvo(fase: FaseSessio.error, error: e, estat: state.estat);
+  }
+
+  Future<void> _llegeixBase(int lectura) async {
+    final firmware = await _client.firmware();
     final pessebre = await _client.pessebre();
     final nombre = await _client.nombreEscenes();
+    final numeros = await _client.numerosDispositius();
     final dispositius = <DispositiuEvo>[];
-    for (final n in await _client.numerosDispositius()) {
-      final d = await _client.dispositiu(n);
-      if (d == null) continue;
-      final elements = <ElementEvo>[];
-      for (final e in await _client.numerosElements(n)) {
-        final element = await _client.element((dispositiu: n, element: e));
-        if (element != null) elements.add(element);
-      }
-      dispositius.add(d.ambElements(elements));
+    for (final (i, n) in numeros.indexed) {
+      final d = await _llegeixDispositiu(n);
+      if (d != null) dispositius.add(d);
+      if (lectura != _lectura) return;
+      state = SessioEvo(progres: (i + 1) / (numeros.length * 2));
     }
-    dispositius.sort((a, b) => a.adreca.compareTo(b.adreca));
-
-    // Només les escenes actives: les altres es llegeixen quan s'afegeixen.
-    final elements = [for (final d in dispositius) ...d.elements];
-    final total = nombre.nombre * (1 + elements.length * 2);
-    var fet = 0;
-    final escenes = <int, EscenaEvo>{};
-    final valors = <IdEstat, ValorsElement>{};
-    final transicions = <IdEstat, Transicio>{};
-    for (var s = 1; s <= nombre.nombre; s++) {
-      escenes[s] = await _client.escena(s);
-      avanca(++fet, total);
-      for (final e in elements) {
-        final id = (element: e.id, escena: s);
-        valors[id] = await _client.valors(e, s);
-        avanca(++fet, total);
-        transicions[id] = await _client.transicio(e.id, s);
-        avanca(++fet, total);
-      }
-    }
-    return EstatEvo(
-      pessebre: pessebre,
-      dispositius: List.unmodifiable(dispositius),
-      nombreEscenes: nombre.nombre,
-      maxEscenes: nombre.maxim,
-      escenes: escenes,
-      valors: valors,
-      transicions: transicions,
+    if (lectura != _lectura) return;
+    state = state.amb(
+      estat: EstatEvo(
+        firmware: firmware,
+        pessebre: pessebre,
+        nombreEscenes: nombre.nombre,
+        maxEscenes: nombre.maxim,
+      ).amb(dispositius: dispositius),
     );
+  }
+
+  Future<DispositiuEvo?> _llegeixDispositiu(int n) async {
+    final d = await _client.dispositiu(n);
+    if (d == null) return null;
+    final elements = <ElementEvo>[];
+    for (final e in await _client.numerosElements(n)) {
+      final element = await _client.element((dispositiu: n, element: e));
+      if (element != null) elements.add(element);
+    }
+    return d.ambElements(elements);
+  }
+
+  /// Fa passar una escena al davant de les que falten per llegir. La pantalla
+  /// ha de mirar [EstatEvo.escenaLlegida].
+  void llegeixPrimer(int escena) => _primeres
+    ..remove(escena)
+    ..insert(0, escena);
+
+  /// Llegeix el que falti de les escenes actives, o [nomes] d'una.
+  Future<void> _omple(int lectura, {int? nomes}) async {
+    while (lectura == _lectura) {
+      final falta = _queFalta(nomes);
+      if (falta == null) return;
+      final (escena, d) = falta;
+      if (d != null) {
+        await _llegeixValors(lectura, d, escena);
+      } else {
+        final e = await _client.escena(escena);
+        if (lectura != _lectura) return;
+        state = state.amb(
+          estat: state.estat.amb(escenes: {...state.estat.escenes, escena: e}),
+        );
+      }
+      if (lectura == _lectura && state.fase == FaseSessio.llegint) {
+        final tots = state.estat.dispositius;
+        final fets = tots.where((d) => state.estat.dispositiuLlegit(d, 1));
+        state = state.amb(
+          progres: tots.isEmpty ? 1 : .5 + fets.length / tots.length / 2,
+        );
+      }
+    }
+  }
+
+  Future<void> _ompleResta(int lectura) async {
+    final deixaRapida = _rapida.demana();
+    try {
+      await _omple(lectura);
+    } on ErrorComunicacio catch (e) {
+      _haFallat(lectura, e);
+    } finally {
+      deixaRapida();
+    }
+  }
+
+  /// L'escena i, si no és el nom i les durades, el dispositiu que falta.
+  (int, DispositiuEvo?)? _queFalta(int? nomes) {
+    final e = state.estat;
+    final ordre = nomes != null
+        ? [nomes]
+        : [..._primeres, for (var s = 1; s <= e.nombreEscenes; s++) s];
+    for (final s in ordre) {
+      if (s < 1 || s > e.nombreEscenes) continue;
+      if (!e.escenes.containsKey(s)) return (s, null);
+      for (final d in e.dispositius) {
+        if (!e.dispositiuLlegit(d, s)) return (s, d);
+      }
+    }
+    return null;
+  }
+
+  Future<void> _llegeixValors(int lectura, DispositiuEvo d, int escena) async {
+    if (state.estat.teProvaIEscenes) {
+      var desDe = 0;
+      do {
+        final tros = await _client.trosEscena(d, escena, desDe);
+        if (lectura != _lectura) return;
+        // De seguida: si algú mou un control mentre arriben els trossos, la
+        // seva resposta ve després i és la bona.
+        _posaLlegits(escena, tros.elements);
+        desDe = tros.segueix;
+      } while (desDe != 0);
+    } else {
+      for (final e in d.elements) {
+        final v = await _client.valors(e, escena);
+        final t = await _client.transicio(e.id, escena);
+        if (lectura != _lectura) return;
+        _posaLlegits(escena, {e.id: (v, t)});
+      }
+    }
+    // Si no, no s'acabaria mai de llegir.
+    if (!state.estat.dispositiuLlegit(d, escena)) {
+      throw const ErrorEvo(89, 'element');
+    }
+  }
+
+  void _posaLlegits(
+    int escena,
+    Map<IdElement, (ValorsElement, Transicio)> llegits,
+  ) {
+    state = state.amb(
+      estat: state.estat.amb(
+        valors: {
+          ...state.estat.valors,
+          for (final MapEntry(key: id, value: (v, _)) in llegits.entries)
+            (element: id, escena: escena): v,
+        },
+        transicions: {
+          ...state.estat.transicions,
+          for (final MapEntry(key: id, value: (_, t)) in llegits.entries)
+            (element: id, escena: escena): t,
+        },
+      ),
+    );
+  }
+
+  /// Un canvi que necessita més d'un missatge i toca el dispositiu
+  /// [dispositiu]. Mentre dura no es pot canviar res més. Vagi bé o malament,
+  /// es torna a llegir el dispositiu: la pantalla ensenya el que hi ha de debò.
+  Future<void> fesFeina(
+    String text,
+    int dispositiu,
+    Future<void> Function(ClientEvo client) feina,
+  ) async {
+    if (!state.potCanviar) throw const ConnexioTallada();
+    state = state.amb(feina: () => text);
+    await _lliscants.acaba();
+    if (state.fase != FaseSessio.aPunt) throw const ConnexioTallada();
+    // La lectura per darrere continuarà en acabar.
+    final lectura = ++_lectura;
+    final deixaRapida = _rapida.demana();
+    ErrorComunicacio? error;
+    try {
+      try {
+        await feina(_client);
+      } on ErrorComunicacio catch (e) {
+        error = e;
+      }
+      if (lectura != _lectura) throw const ConnexioTallada();
+      final d = await _llegeixDispositiu(dispositiu);
+      if (lectura != _lectura) throw const ConnexioTallada();
+      state = state.amb(
+        estat: state.estat.ambDispositiu(dispositiu, d),
+        feina: () => null,
+      );
+      unawaited(_ompleResta(lectura));
+    } on ErrorComunicacio catch (e) {
+      _haFallat(lectura, e);
+      rethrow;
+    } finally {
+      deixaRapida();
+    }
+    if (error != null) throw error;
+  }
+
+  /// Canvia només el nom. Si l'element ja no hi és, no fa res: un nom a mig
+  /// escriure no l'ha de tornar a crear.
+  Future<void> posaNomElement(IdElement id, String nom) async {
+    // En sortir de les pantalles v3 encara hi pot haver un nom per desar.
+    if (!ref.mounted) return;
+    if (!state.potCanviar) throw const ConnexioTallada();
+    final e = state.estat.element(id);
+    if (e == null) return;
+    final nou = await _client.posaElement(
+      ElementEvo(id: id, nom: nom, atributs: e.atributs),
+    );
+    if (!ref.mounted) return;
+    final d = state.estat.dispositiu(id.dispositiu);
+    if (d == null || state.estat.element(id) == null) return;
+    state = state.amb(
+      estat: state.estat.amb(
+        dispositius: [
+          for (final x in state.estat.dispositius)
+            x == d
+                ? d.ambElements([
+                    for (final e in d.elements) e.id == id ? nou : e,
+                  ])
+                : x,
+        ],
+      ),
+    );
+  }
+
+  /// Fa pampallugues perquè es vegi quin llum és. Torna quanta estona.
+  Future<Duration> prova(IdElement id) async {
+    if (!state.potCanviar) throw const ConnexioTallada();
+    return _client.prova(id);
   }
 
   /// Canvia valors d'un element en una escena. Es pot cridar a cada moviment
@@ -199,7 +383,7 @@ class ControlSessio extends Notifier<SessioEvo> {
   Future<void> _enviaValors(IdEstat id, CanviValors canvi) async {
     // Un valor que esperava torn quan s'ha tallat la connexió no s'ha d'enviar
     // més tard, quan torni.
-    if (!state.potCanviar) throw const ConnexioTallada();
+    if (state.fase != FaseSessio.aPunt) throw const ConnexioTallada();
     final lectura = _lectura;
     final element = state.estat.element(id.element);
     final dispositiu = state.estat.dispositiu(id.element.dispositiu);

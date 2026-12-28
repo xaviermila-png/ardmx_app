@@ -38,10 +38,11 @@ class _Canal {
 /// compara amb respostes del firmware de debò). [identitat] permet fer-lo
 /// passar per un altre model.
 class EvoSimulat implements EnllacEvo {
-  EvoSimulat({this.pin = '', this.identitat});
+  EvoSimulat({this.pin = '', this.identitat, this.firmware = '3.1.0'});
 
   String pin;
   String? identitat;
+  String firmware;
   bool autenticat = false;
 
   /// Bytes per paquet cap a l'app: 20 és el pitjor cas.
@@ -55,6 +56,12 @@ class EvoSimulat implements EnllacEvo {
   int perd = 0;
   int tard = 0;
   Duration tardanca = Duration.zero;
+
+  /// La primera resposta a aquesta trama arribarà sense un dels paquets.
+  String? perdPaquet;
+
+  /// Es crida abans de contestar cada trama. Serveix per tallar a mitges.
+  void Function(String trama)? enRebre;
 
   /// Respostes que falten per enviar, i el màxim que n'hi ha hagut alhora.
   int enCurs = 0, maximEnCurs = 0;
@@ -85,6 +92,7 @@ class EvoSimulat implements EnllacEvo {
         _trama = '';
       } else if (c == r'$') {
         rebudes.add(_trama);
+        enRebre?.call(_trama);
         final r = respon(_trama);
         if (r != null) _contesta(r);
         _trama = '';
@@ -110,8 +118,11 @@ class EvoSimulat implements EnllacEvo {
     _ordre = _ordre.then((_) async {
       await Future<void>.delayed(espera);
       final b = utf8.encode(r);
+      final malmesa = perdPaquet != null && r.startsWith('!${perdPaquet!}');
+      if (malmesa) perdPaquet = null;
       for (var i = 0; i < b.length; i += mida) {
         final fi = i + mida < b.length ? i + mida : b.length;
+        if (malmesa && i == mida) continue;
         if (!_sortida.isClosed) _sortida.add(b.sublist(i, fi));
       }
       enCurs--;
@@ -159,11 +170,13 @@ class EvoSimulat implements EnllacEvo {
 
   String? _respon(int v, String x) {
     final c = x.split('|');
-    if (v >= 80 && v <= 84 && c.length > 20) return 'ERROR|${_massa(v)}';
+    if ((v >= 80 && v <= 84 || v == 87 || v == 89) && c.length > 20) {
+      return 'ERROR|${_massa(v)}';
+    }
     switch (v) {
       case 64:
         return identitat ??
-            '{"tipus":"ARDMX_EVO","firmware":"3.0.0","num_canals_max":510,'
+            '{"tipus":"ARDMX_EVO","firmware":"$firmware","num_canals_max":510,'
                 '"pin":${pin.isNotEmpty},"escenes_max":8,"dispositius_max":32}';
       case 68:
         if (x != '?') pessebre = _net(x, 96);
@@ -188,12 +201,16 @@ class EvoSimulat implements EnllacEvo {
         if (e < 1 || e > _escenes) return 'ERROR|escena';
         escenaVista = e;
         return '$e';
+      case 87 when _te31:
+        return _v87(x, c);
+      case 89 when _te31:
+        return _v89(c);
     }
     return null;
   }
 
   static String _massa(int v) => switch (v) {
-    83 => 'camps',
+    83 || 87 || 89 => 'camps',
     84 => 'escena',
     _ => 'dispositiu',
   };
@@ -495,6 +512,58 @@ class EvoSimulat implements EnllacEvo {
       }
     }
     return '$n|$e|$t|${_c[el.first].transicions[t - 1].join('|')}';
+  }
+
+  bool get _te31 => !firmware.startsWith('3.0');
+
+  /// L'element que fa pampallugues, o null.
+  (int, int)? provant;
+
+  String _v87(String x, List<String> c) {
+    if (x == '0') {
+      provant = null;
+      return '0';
+    }
+    if (c.length != 2) return 'ERROR|camps';
+    final n = _enter(c[0]), e = _enter(c[1]);
+    final falta = _falta(n, e);
+    if (falta != null) return falta;
+    if (_canals(n, e).every((i) => 'EX'.contains(_c[i].atribut))) {
+      return 'ERROR|atribut';
+    }
+    provant = (n, e);
+    return '$n|$e|30';
+  }
+
+  String _v89(List<String> c) {
+    final quants = c.length == 3;
+    final escena = quants ? _enter(c[0]) : -1, n = quants ? _enter(c[1]) : -1;
+    final des = quants ? _enter(c[2]) : -1;
+    if (des < 0 || des > 255) return 'ERROR|camps';
+    if (escena < 1 || escena > 8) return 'ERROR|escena';
+    if (!_d.containsKey(n)) return 'ERROR|dispositiu';
+    final s = escena - 1;
+    var elements = '';
+    var ultim = des, segueix = 0;
+    for (var e = des + 1; e <= 255; e++) {
+      final el = _canals(n, e);
+      if (el.isEmpty) continue;
+      final valors = [
+        for (final i in el) _c[i].color[s],
+        if (_esVirtual(el))
+          _c[el.lastWhere((i) => _color(_c[i].atribut))].intensitat[s],
+      ];
+      final text =
+          '${elements.isEmpty ? '' : '|'}$e:${valors.join(',')}'
+          ':${_c[el.first].transicions[s].join(',')}';
+      if (elements.length + text.length > 240 - 23) {
+        segueix = ultim;
+        break;
+      }
+      elements += text;
+      ultim = e;
+    }
+    return '$escena|$n|$des|$segueix|${elements.length}|$elements';
   }
 
   int _cicle(int escenes) =>

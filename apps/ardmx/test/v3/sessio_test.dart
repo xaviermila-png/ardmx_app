@@ -21,6 +21,18 @@ void main() {
   ControlSessio control() => c.read(sessioEvoProvider.notifier);
   SessioEvo sessio() => c.read(sessioEvoProvider);
 
+  /// Espera també la lectura per darrere.
+  Future<void> llegeixTotes() async {
+    await control().llegeixTot();
+    while (sessio().fase == FaseSessio.aPunt &&
+        !Iterable.generate(
+          sessio().estat.nombreEscenes,
+        ).every((i) => sessio().estat.escenaLlegida(i + 1))) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await Future<void>.delayed(Duration.zero);
+  }
+
   setUp(() async {
     evo = EvoSimulat();
     for (final m in [
@@ -59,7 +71,7 @@ void main() {
   });
 
   test('llegeix tot el que té l’EVO, i només les escenes actives', () async {
-    await control().llegeixTot();
+    await llegeixTotes();
     final e = sessio().estat;
     expect(sessio().fase, FaseSessio.aPunt);
     expect(e.pessebre, 'Cova dels pastors');
@@ -83,13 +95,13 @@ void main() {
       ..respon('V80=1|0')
       ..respon('V80=2|0')
       ..respon('V68=');
-    await control().llegeixTot();
+    await llegeixTotes();
     expect(sessio().fase, FaseSessio.aPunt);
     expect(sessio().estat.dispositius, isEmpty);
   });
 
   test('en arrossegar, es veu de seguida i l’EVO acaba amb l’últim', () async {
-    await control().llegeixTot();
+    await llegeixTotes();
     evo.rebudes.clear();
     evo.retard = const Duration(milliseconds: 3);
     late Future<void> ultim;
@@ -105,7 +117,7 @@ void main() {
   });
 
   test('si l’EVO no l’accepta, torna el valor que té l’EVO', () async {
-    await control().llegeixTot();
+    await llegeixTotes();
     evo.respon('V81=1|1|');
     final fet = control().posaValors(tira, {0: 9});
     expect(sessio().valors(tira)!.valors.first, 9);
@@ -116,7 +128,7 @@ void main() {
   test(
     'en tallar-se no es pot canviar res, i cap valor vell surt després',
     () async {
-      await control().llegeixTot();
+      await llegeixTotes();
       evo.perd = 1000;
       final fets = [
         for (final i in [1, 2])
@@ -139,7 +151,7 @@ void main() {
         ..respon('V82=1|1|1|R:77');
       evo.rebudes.clear();
       await bluetooth.connect(BluetoothSimulat.aparell);
-      await control().llegeixTot();
+      await llegeixTotes();
       // Mana el que té l'EVO.
       expect(sessio().valors(tira)!.valors.first, 77);
       expect(evo.rebudes.where((m) => m.contains('R:')), isEmpty);
@@ -157,34 +169,113 @@ void main() {
 
   test('si l’EVO no respon, ho diu', () async {
     evo.perd = 1000;
-    await control().llegeixTot();
+    await llegeixTotes();
     expect(sessio().fase, FaseSessio.error);
     expect(sessio().error, isA<SenseResposta>());
   });
 
+  test('s’obre amb la primera escena i llegeix la resta per darrere', () async {
+    evo.retard = const Duration(milliseconds: 2);
+    await control().llegeixTot();
+    expect(sessio().potCanviar, isTrue);
+    expect(sessio().estat.escenaLlegida(1), isTrue);
+    expect(sessio().estat.escenaLlegida(2), isFalse);
+    // Si s'obre la 3, passa davant de la 2.
+    control().llegeixPrimer(3);
+    evo.rebudes.clear();
+    while (!sessio().estat.escenaLlegida(2)) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    final ordre = evo.rebudes.map((m) => m.split('|').first).toList();
+    expect(ordre.indexOf('V89=3'), greaterThanOrEqualTo(0));
+    expect(ordre.lastIndexOf('V89=3'), lessThan(ordre.indexOf('V89=2')));
+  });
+
+  test('un canvi mentre es llegeix per darrere no es perd', () async {
+    evo.retard = const Duration(milliseconds: 1);
+    await control().llegeixTot();
+    await control().posaValors(tira, {0: 9});
+    while (!sessio().estat.escenaLlegida(3)) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    expect(sessio().valors(tira)!.valors.first, 9);
+  });
+
+  test('amb el firmware 3.0 llegeix el mateix, element per element', () async {
+    await llegeixTotes();
+    final amb31 = sessio().estat;
+    expect(evo.rebudes.where((m) => m.startsWith('V82')), isEmpty);
+    evo
+      ..firmware = '3.0.0'
+      ..rebudes.clear();
+    await llegeixTotes();
+    expect(evo.rebudes.where((m) => m.startsWith('V89')), isEmpty);
+    expect(sessio().estat.teProvaIEscenes, isFalse);
+    expect(sessio().estat.valors, amb31.valors);
+    expect(sessio().estat.transicions, amb31.transicions);
+  });
+
+  test('una escena que no cap en un tros es llegeix sencera', () async {
+    evo.respon('V80=3|101|60|x|Gran');
+    for (var e = 1; e <= 60; e++) {
+      evo
+        ..respon('V81=3|$e|Llum $e|I:$e')
+        ..respon('V82=3|$e|2|I:${e * 4}');
+    }
+    await llegeixTotes();
+    for (var e = 1; e <= 60; e++) {
+      const s = 2;
+      final id = (element: (dispositiu: 3, element: e), escena: s);
+      expect(sessio().estat.valors[id], ValorsElement([e * 4]));
+    }
+    expect(evo.rebudes.where((m) => m.startsWith('V89=2|3|')).length, 5);
+  });
+
+  test('si es perd un paquet d’un tros, el torna a demanar', () async {
+    evo.perdPaquet = 'V89=1|1|0';
+    await llegeixTotes();
+    expect(
+      sessio().estat.valors[tira],
+      const ValorsElement([255, 100, 0], 128),
+    );
+    expect(evo.rebudes.where((m) => m == 'V89=1|1|0'), hasLength(2));
+  });
+
+  test('la prova no es reintenta sola', () async {
+    await llegeixTotes();
+    evo.rebudes.clear();
+    evo.perd = 1;
+    await expectLater(
+      control().prova(tira.element),
+      throwsA(isA<SenseResposta>()),
+    );
+    expect(evo.rebudes, ['V87=1|1']);
+    expect(await control().prova(tira.element), const Duration(seconds: 3));
+  });
+
   group('connexió ràpida', () {
     test('només mentre es llegeix, també si la lectura falla', () async {
-      await control().llegeixTot();
+      await llegeixTotes();
       expect(evo.rapida, [true, false]);
       evo.perd = 1000;
-      await control().llegeixTot();
+      await llegeixTotes();
       expect(sessio().fase, FaseSessio.error);
       expect(evo.rapida, [true, false, true, false]);
     });
 
     test('si no es concedeix, tot va igual', () async {
       evo.negaRapida = true;
-      await control().llegeixTot();
+      await llegeixTotes();
       expect(sessio().fase, FaseSessio.aPunt);
       await control().posaValors(tira, {0: 9});
       expect(sessio().valors(tira)!.valors.first, 9);
     });
 
     test('una pantalla la manté, i la recupera després d’un tall', () async {
-      await control().llegeixTot();
+      await llegeixTotes();
       evo.rapida.clear();
       final deixa = c.read(connexioRapidaProvider).demana();
-      await control().llegeixTot();
+      await llegeixTotes();
       expect(evo.rapida, [true], reason: 'llegir no l’ha de treure');
       bluetooth.cau();
       await Future<void>.delayed(Duration.zero);

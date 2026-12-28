@@ -187,11 +187,15 @@ class EscenaEvo {
   String get nomVisible => nom.isEmpty ? 'Escena $numero' : nom;
 }
 
+/// Número gran i petit del firmware: 3.1.0 és (3, 1).
+typedef VersioFirmware = (int, int);
+
 /// Un element en una escena. La transició és la que va cap a la següent.
 typedef IdEstat = ({IdElement element, int escena});
 
 class EstatEvo {
   const EstatEvo({
+    this.firmware = (3, 0),
     this.pessebre = '',
     this.dispositius = const [],
     this.nombreEscenes = 0,
@@ -201,15 +205,22 @@ class EstatEvo {
     this.transicions = const {},
   });
 
+  final VersioFirmware firmware;
   final String pessebre;
+
+  /// Ordenats per adreça.
   final List<DispositiuEvo> dispositius;
   final int nombreEscenes;
   final int maxEscenes;
 
-  /// Només les escenes que s'han llegit (les actives), per número.
+  /// Només les escenes que ja s'han llegit, per número. Vegeu [escenaLlegida].
   final Map<int, EscenaEvo> escenes;
   final Map<IdEstat, ValorsElement> valors;
   final Map<IdEstat, Transicio> transicions;
+
+  /// V87 i V89 són del firmware 3.1.
+  bool get teProvaIEscenes =>
+      firmware.$1 > 3 || (firmware.$1 == 3 && firmware.$2 >= 1);
 
   Iterable<ElementEvo> get elements => dispositius.expand((d) => d.elements);
 
@@ -221,15 +232,42 @@ class EstatEvo {
   ElementEvo? element(IdElement id) =>
       elements.where((e) => e.id == id).firstOrNull;
 
+  /// Ja té tots els valors i transicions del dispositiu en aquesta escena.
+  bool dispositiuLlegit(DispositiuEvo d, int escena) => d.elements.every((e) {
+    final id = (element: e.id, escena: escena);
+    return valors.containsKey(id) && transicions.containsKey(id);
+  });
+
+  bool escenaLlegida(int escena) =>
+      escenes.containsKey(escena) &&
+      dispositius.every((d) => dispositiuLlegit(d, escena));
+
+  /// Posa [d] al lloc del dispositiu [numero], o el treu si és null. Els seus
+  /// valors s'hauran de tornar a llegir.
+  EstatEvo ambDispositiu(int numero, DispositiuEvo? d) => amb(
+    dispositius: [...dispositius.where((x) => x.numero != numero), ?d],
+    valors: {...valors}
+      ..removeWhere((id, _) => id.element.dispositiu == numero),
+    transicions: {...transicions}
+      ..removeWhere((id, _) => id.element.dispositiu == numero),
+  );
+
   EstatEvo amb({
+    List<DispositiuEvo>? dispositius,
+    Map<int, EscenaEvo>? escenes,
     Map<IdEstat, ValorsElement>? valors,
     Map<IdEstat, Transicio>? transicions,
   }) => EstatEvo(
+    firmware: firmware,
     pessebre: pessebre,
-    dispositius: dispositius,
+    dispositius: dispositius == null
+        ? this.dispositius
+        : List.unmodifiable(
+            [...dispositius]..sort((a, b) => a.adreca.compareTo(b.adreca)),
+          ),
     nombreEscenes: nombreEscenes,
     maxEscenes: maxEscenes,
-    escenes: escenes,
+    escenes: escenes ?? this.escenes,
     valors: valors ?? this.valors,
     transicions: transicions ?? this.transicions,
   );

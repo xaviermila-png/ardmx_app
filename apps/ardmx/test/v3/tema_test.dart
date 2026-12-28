@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:ardmx/features/ardmx_evo/ardmx_evo_main_menu_screen.dart';
 import 'package:ardmx/features/v3/comu/tema.dart';
-import 'package:ardmx/features/v3/pagina_base.dart';
+import 'package:ardmx/features/v3/pagina_v3.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -51,11 +51,11 @@ void main() {
 
   testWidgets('la pàgina v3 surt amb Poppins i en clar', (tester) async {
     await obreApp(tester, EvoSimulat());
-    final context = tester.element(find.text('Torna a llegir'));
+    final context = tester.element(find.text('Canals DMX ocupats'));
     expect(DefaultTextStyle.of(context).style.fontFamily, TemaV3.lletra);
     final pagina = tester.element(
       find.descendant(
-        of: find.byType(PaginaBase),
+        of: find.byType(PaginaV3),
         matching: find.byType(Scaffold),
       ),
     );

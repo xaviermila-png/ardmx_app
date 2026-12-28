@@ -22,12 +22,14 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - `ERROR|motiu` no diu de quin missatge és: vegeu `comunicacio/cua_missatges.dart`.
 - Afegir un dispositiu no buida els canals: els elements nous agafen els valors que ja hi havia.
 
-## `V87=n|e`: prova d'un element (pas 2)
-- Posa a 255 la intensitat i els colors durant 3 s, amb E a 0 i les X com estiguin.
-- Només canvia el que surt pel DMX. El temps el compta l'EVO.
-- `V87=0` l'apaga abans. Error: `ERROR|element`. El firmware passa a 3.1.0.
-- Amb un firmware anterior, l'app amaga «Prova».
-- Es prova al PC i s'ensenyen els resultats abans de carregar-lo.
+## `V87=n|e`: prova d'un element (pas 2, fet al firmware 3.1.0)
+- Respon `n|e|30` (3 segons, en dècimes). El llum fa tres pampallugues de mig segon i mig segon.
+- Comença pel contrari del que es veu: si és fosc, primer s'encén; si ja és molt encès, primer s'apaga.
+- Només tapa el valor just abans d'enviar-lo pel DMX. El cicle no s'atura, i en acabar surt el valor que toqui en aquell moment.
+- Només n'hi ha una alhora: una de nova acaba l'anterior. `V87=0` l'atura.
+- Errors: `ERROR|camps`, `dispositiu`, `element` o `atribut`. L'app no la reintenta sola.
+- Amb un firmware anterior al 3.1.0, l'app amaga «Prova».
+- **No s'ha de fer servir en relés, motors ni màquines de fum.** Quan s'afegeixin a l'app, caldrà pensar una altra «Prova».
 
 ## `V88`: cicle (pas 4)
 - `V88=?`: estat, fase, temps de la fase i del cicle en dècimes, i què fa en acabar.
@@ -38,9 +40,10 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - Mesurat al Note10+ el 28/12/2026: 2 dispositius, 10 elements i 2 escenes, 61 missatges, 6,1 s. Android parla amb l'EVO cada 49 ms i cada missatge gasta dos torns.
 - `comunicacio/connexio_rapida.dart`: es demana mentre es llegeix. **Pas 3: demanar-la també mentre la pantalla d'Escenes és oberta**, perquè el llum segueixi el dit. Si no es concedeix, tot va igual però més lent.
 
-## Lectura per escenes (pas 2)
-- Missatge nou que dona una escena de cop. S'ensenya a en Xavier abans de fer-lo.
-- La resposta va en trossos de mida limitada, i cadascun diu de quina escena i dispositiu és. Cal comprovar que no es perd res quan l'EVO n'envia molts de seguits.
+## Lectura per escenes (pas 2, feta)
+- `V89=escena|dispositiu|des_de` respon `escena|dispositiu|des_de|segueix|llargada|e:valors:corba,inici,final|…`, amb 240 bytes com a màxim.
+- L'app demana els trossos d'un en un. Cada tros diu de quina escena i dispositiu és, i la llargada permet saber si ha arribat sencer; si no, es torna a demanar.
+- Dona el color i la intensitat desats, no el que surt pel DMX.
 - L'app s'obre quan té els dispositius, els elements i la primera escena; la resta es llegeix per darrere. Si s'obre una escena que encara no hi és, es llegeix primer.
 
 ## Lletra Poppins
