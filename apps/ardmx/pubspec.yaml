@@ -73,6 +73,19 @@ flutter:
   assets:
     - assets/imatges/ARDMX_Logo.png
     - assets/imatges/RGB.png
+    - assets/fonts/Poppins-OFL.txt
+
+  # Per a les pantalles v3: l'app no té permís d'internet per baixar-la.
+  # Els noms dels fitxers no poden ser els de google_fonts (Poppins-Regular):
+  # els trobaria i canviaria també les pantalles One i EVO v2.
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/poppins_400.ttf
+        - asset: assets/fonts/poppins_500.ttf
+          weight: 500
+        - asset: assets/fonts/poppins_600.ttf
+          weight: 600
 
 flutter_launcher_icons:
   android: true

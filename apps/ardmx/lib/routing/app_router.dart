@@ -23,6 +23,7 @@ import '../features/simulacio/simulacio_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/system_config/config_json.dart';
 import '../features/tools/tools_screen.dart';
+import '../features/v3/comu/tema.dart';
 import '../features/v3/pagina_base.dart';
 import '../state/providers.dart';
 
@@ -117,7 +118,9 @@ class AppRoutes {
         (BuildContext context) => const ArdmxOneSystemConfigScreen(),
       rgbWheel => (BuildContext context) => const RgbWheelScreen(),
       credits => (BuildContext context) => const CreditsScreen(),
-      evoV3 => (BuildContext context) => const PaginaBase(),
+      evoV3 =>
+        (BuildContext context) =>
+            Theme(data: TemaV3.clar, child: const PaginaBase()),
       debug => (BuildContext context) => const DebugScreen(),
       ardmxEvoMainMenu =>
         (BuildContext context) => const ArdmxEvoMainMenuScreen(),

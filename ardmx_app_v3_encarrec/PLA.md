@@ -33,3 +33,12 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - `V88=?`: estat, fase, temps de la fase i del cicle en dècimes, i què fa en acabar.
 - `V88=1`, `2` i `0`: engega, pausa i atura.
 - `V88=final|1` torna a començar i `V88=final|2` espera el polsador. Ho desa sense engegar ni aturar res.
+
+## Lletra Poppins
+- Va dins de l'app (`assets/fonts/`, amb la llicència OFL) i la fan servir les pantalles v3 (`comu/tema.dart`).
+- Les pantalles One i EVO v2 no s'han tocat: es veuen com a l'app de la Store.
+
+## Pendent per a la propera versió de la v2 (a `main`)
+- **La lletra Poppins no es carrega.** Comprovat el 28/12/2026 a la 2.4.1 de la Store: `google_fonts` l'ha de baixar d'internet, però el paquet no té el permís `INTERNET` ni porta la lletra a dins. Surt la lletra del sistema.
+- Correcció proposada: incloure-la dins de l'app, sense demanar permís d'internet. Poppins és més ampla: cal repassar que cap text no quedi tallat.
+- Es corregeix a `main` i després es porta a `v3` amb un merge.
