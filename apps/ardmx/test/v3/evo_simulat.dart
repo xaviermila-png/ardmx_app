@@ -69,6 +69,16 @@ class EvoSimulat implements EnllacEvo {
   @override
   Future<void> envia(List<int> bytes) async => rep(utf8.decode(bytes));
 
+  /// Peticions de connexió ràpida (true) o normal (false).
+  final List<bool> rapida = [];
+  bool negaRapida = false;
+
+  @override
+  Future<void> posaRapida(bool rapida) async {
+    this.rapida.add(rapida);
+    if (negaRapida) throw StateError('No concedida');
+  }
+
   void rep(String text) {
     for (final c in text.split('')) {
       if (c == '!') {

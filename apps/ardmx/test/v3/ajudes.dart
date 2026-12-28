@@ -63,6 +63,9 @@ class BluetoothSimulat extends BluetoothConnectionService {
     if (!_connectat) throw StateError('Sense connexió');
     evo.rep(utf8.decode(bytes));
   }
+
+  @override
+  Future<void> requestFastConnection(bool fast) => evo.posaRapida(fast);
 }
 
 void preparaPlataforma() {

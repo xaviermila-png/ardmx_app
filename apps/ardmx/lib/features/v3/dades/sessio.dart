@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/bluetooth/bluetooth_connection_service.dart';
 import '../../../core/bluetooth/bluetooth_connection_state.dart';
 import '../comunicacio/client_evo.dart';
+import '../comunicacio/connexio_rapida.dart';
 import '../comunicacio/cua_missatges.dart';
 import '../comunicacio/enllac_bluetooth.dart';
 import '../comunicacio/errors.dart';
@@ -81,6 +82,7 @@ final sessioEvoProvider =
 class ControlSessio extends Notifier<SessioEvo> {
   late CuaMissatges _cua;
   late ClientEvo _client;
+  late ConnexioRapida _rapida;
   late UltimValor<IdEstat, CanviValors> _lliscants;
 
   /// Una lectura nova, o un tall, fa que la que hi havia ja no compti.
@@ -90,6 +92,7 @@ class ControlSessio extends Notifier<SessioEvo> {
   SessioEvo build() {
     _cua = ref.watch(cuaEvoProvider);
     _client = ClientEvo(_cua);
+    _rapida = ref.watch(connexioRapidaProvider);
     _lliscants = UltimValor(
       envia: _enviaValors,
       ajunta: (vell, nou) => {...vell, ...nou},
@@ -111,6 +114,7 @@ class ControlSessio extends Notifier<SessioEvo> {
   Future<void> llegeixTot() async {
     final lectura = ++_lectura;
     state = const SessioEvo();
+    final deixaRapida = _rapida.demana();
     try {
       final estat = await _llegeix((fet, total) {
         if (lectura == _lectura) state = SessioEvo(progres: fet / total);
@@ -120,6 +124,8 @@ class ControlSessio extends Notifier<SessioEvo> {
     } on ErrorComunicacio catch (e) {
       if (lectura != _lectura) return;
       state = SessioEvo(fase: FaseSessio.error, error: e);
+    } finally {
+      deixaRapida();
     }
   }
 

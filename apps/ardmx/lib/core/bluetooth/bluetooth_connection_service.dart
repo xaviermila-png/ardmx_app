@@ -170,6 +170,10 @@ class BluetoothConnectionService extends Notifier<BluetoothConnectionState> {
     await transport.sendAcknowledged(bytes);
   }
 
+  /// See [BleBluetoothTransport.requestFastConnection].
+  Future<void> requestFastConnection(bool fast) async =>
+      _activeTransport?.requestFastConnection(fast);
+
   void _handleDrop({String? reason}) {
     debugPrint('BluetoothConnectionService: connection dropped: $reason');
     _inputSubscription?.cancel();

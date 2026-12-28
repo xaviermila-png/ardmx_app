@@ -1,4 +1,5 @@
 import 'package:ardmx/core/bluetooth/bluetooth_connection_service.dart';
+import 'package:ardmx/features/v3/comunicacio/connexio_rapida.dart';
 import 'package:ardmx/features/v3/comunicacio/cua_missatges.dart';
 import 'package:ardmx/features/v3/comunicacio/errors.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
@@ -159,5 +160,40 @@ void main() {
     await control().llegeixTot();
     expect(sessio().fase, FaseSessio.error);
     expect(sessio().error, isA<SenseResposta>());
+  });
+
+  group('connexió ràpida', () {
+    test('només mentre es llegeix, també si la lectura falla', () async {
+      await control().llegeixTot();
+      expect(evo.rapida, [true, false]);
+      evo.perd = 1000;
+      await control().llegeixTot();
+      expect(sessio().fase, FaseSessio.error);
+      expect(evo.rapida, [true, false, true, false]);
+    });
+
+    test('si no es concedeix, tot va igual', () async {
+      evo.negaRapida = true;
+      await control().llegeixTot();
+      expect(sessio().fase, FaseSessio.aPunt);
+      await control().posaValors(tira, {0: 9});
+      expect(sessio().valors(tira)!.valors.first, 9);
+    });
+
+    test('una pantalla la manté, i la recupera després d’un tall', () async {
+      await control().llegeixTot();
+      evo.rapida.clear();
+      final deixa = c.read(connexioRapidaProvider).demana();
+      await control().llegeixTot();
+      expect(evo.rapida, [true], reason: 'llegir no l’ha de treure');
+      bluetooth.cau();
+      await Future<void>.delayed(Duration.zero);
+      await bluetooth.connect(BluetoothSimulat.aparell);
+      await Future<void>.delayed(Duration.zero);
+      expect(evo.rapida, [true, true]);
+      deixa();
+      deixa();
+      expect(evo.rapida, [true, true, false]);
+    });
   });
 }

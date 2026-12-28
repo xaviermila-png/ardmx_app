@@ -7,4 +7,7 @@ abstract interface class EnllacEvo {
 
   /// Acaba quan l'EVO ha rebut tots els bytes. Falla si no hi ha connexió.
   Future<void> envia(List<int> bytes);
+
+  /// Demana una connexió més ràpida, o torna a la normal. Pot fallar.
+  Future<void> posaRapida(bool rapida);
 }

@@ -14,6 +14,9 @@ class EnllacBluetooth implements EnllacEvo {
 
   @override
   Future<void> envia(List<int> bytes) => _servei.sendAcknowledged(bytes);
+
+  @override
+  Future<void> posaRapida(bool rapida) => _servei.requestFastConnection(rapida);
 }
 
 final enllacEvoProvider = Provider<EnllacEvo>(

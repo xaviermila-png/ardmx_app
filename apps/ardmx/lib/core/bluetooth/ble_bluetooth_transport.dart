@@ -132,6 +132,16 @@ class BleBluetoothTransport {
     }
   }
 
+  /// Asks Android for a short connection interval (about 11-15 ms instead of
+  /// 49 ms) or back to the default one. Only a request: Android or the device
+  /// may ignore it, and it throws on other platforms.
+  Future<void> requestFastConnection(bool fast) =>
+      _device.requestConnectionPriority(
+        connectionPriorityRequest: fast
+            ? fbp.ConnectionPriority.high
+            : fbp.ConnectionPriority.balanced,
+      );
+
   void dispose() {
     _connectionStateSubscription?.cancel();
     _notifySubscription?.cancel();

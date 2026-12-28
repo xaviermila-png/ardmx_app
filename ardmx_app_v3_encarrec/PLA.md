@@ -34,6 +34,15 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - `V88=1`, `2` i `0`: engega, pausa i atura.
 - `V88=final|1` torna a començar i `V88=final|2` espera el polsador. Ho desa sense engegar ni aturar res.
 
+## Velocitat de la connexió
+- Mesurat al Note10+ el 28/12/2026: 2 dispositius, 10 elements i 2 escenes, 61 missatges, 6,1 s. Android parla amb l'EVO cada 49 ms i cada missatge gasta dos torns.
+- `comunicacio/connexio_rapida.dart`: es demana mentre es llegeix. **Pas 3: demanar-la també mentre la pantalla d'Escenes és oberta**, perquè el llum segueixi el dit. Si no es concedeix, tot va igual però més lent.
+
+## Lectura per escenes (pas 2)
+- Missatge nou que dona una escena de cop. S'ensenya a en Xavier abans de fer-lo.
+- La resposta va en trossos de mida limitada, i cadascun diu de quina escena i dispositiu és. Cal comprovar que no es perd res quan l'EVO n'envia molts de seguits.
+- L'app s'obre quan té els dispositius, els elements i la primera escena; la resta es llegeix per darrere. Si s'obre una escena que encara no hi és, es llegeix primer.
+
 ## Lletra Poppins
 - Va dins de l'app (`assets/fonts/`, amb la llicència OFL) i la fan servir les pantalles v3 (`comu/tema.dart`).
 - Les pantalles One i EVO v2 no s'han tocat: es veuen com a l'app de la Store.
