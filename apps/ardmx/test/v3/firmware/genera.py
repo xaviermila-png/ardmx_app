@@ -32,7 +32,7 @@ def element(e):
 
 
 def missatge():
-    t = r.randrange(112)
+    t = r.randrange(130)
     if t < 6: return f'80={n()}|{r.randint(0, 110)}|{r.choice([12, 12, 12, 12, 8, 3, 0])}|model-{r.randint(1, 9)}|{r.choice(NOMS)}'
     if t < 9: return f'80={r.choice(["?", "?", n(), n(), n(), n(), str(n()) + "|0"])}'
     if t < 24:
@@ -53,6 +53,7 @@ def missatge():
     if t < 99: return f'85={esc()}'
     if t < 100: return f'68={r.choice(NOMS + ["?"])}'
     if t < 104: return '87=' + r.choice(['0', f'{n()}', f'{n()}|{n(5)}', f'{n()}|{n(5)}', f'{n()}|{n(5)}', '1|1|1'])
+    if t >= 112: return '88=' + r.choice(['?', '1', '1', '2', '0', 'desat', 'desat', 'final|1', 'final|2', f'final|3|{esc()}', f'final|3|{esc()}', r.choice(['', '3', 'final', 'final|3', 'final|4', 'x'])])
     return f'89={esc()}|{n()}' + r.choice(['|0', '|0', '|0', f'|{r.randint(0, 6)}', f'|{r.choice([255, 256, "x"])}', '', '|0|0'])
 
 

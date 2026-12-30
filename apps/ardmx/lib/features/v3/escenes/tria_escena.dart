@@ -128,7 +128,7 @@ class TriaEscena extends ConsumerWidget {
           runSpacing: 8,
           children: [
             for (var s = 1; s <= n; s++)
-              _Pastilla(
+              Pastilla(
                 estat.escenes[s]?.etiqueta ?? 'Escena $s',
                 triada: s == sessio.escena,
                 onTap: () => intenta(
@@ -180,8 +180,13 @@ class TriaEscena extends ConsumerWidget {
   }
 }
 
-class _Pastilla extends StatelessWidget {
-  const _Pastilla(this.text, {required this.triada, required this.onTap});
+class Pastilla extends StatelessWidget {
+  const Pastilla(
+    this.text, {
+    super.key,
+    required this.triada,
+    required this.onTap,
+  });
 
   final String text;
   final bool triada;

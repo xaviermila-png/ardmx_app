@@ -5,9 +5,77 @@ class TextosV3 {
   const TextosV3._();
 
   // Seccions
+  static const pessebre = 'Pessebre';
   static const xarxa = 'Xarxa';
   static const escenes = 'Escenes';
   static const cicle = 'Cicle';
+
+  // Pessebre
+  static const calFirmware =
+      'Aquesta part necessita el firmware 3.2 o posterior. Actualitza l’EVO '
+      'per fer-la servir. La Xarxa i les Escenes funcionen igualment.';
+  static const araMateix = 'Ara mateix';
+  static const estasConfigurant = 'Estàs configurant';
+  static String aturatA(String escena) => 'Aturat a $escena';
+  static const mentreConfigures =
+      'Mentre configures, ni el cicle ni el polsador no canvien els llums.';
+  static const cicleEnMarxa = 'Cicle en marxa';
+  static const cicleEnPausa = 'Cicle en pausa';
+  static const cicleAturat = 'Cicle aturat';
+  static const esperaPolsador = 'Espera el polsador';
+  static String deA(String a, String b) => 'De $a a $b';
+  static String tempsDe(String ara, String total) => '$ara de $total';
+  static String escenaTal(int numero, String nom) =>
+      nom.isEmpty ? 'Escena $numero' : 'Escena $numero $nom';
+  static const sempreAixi = 'Es queda sempre així.';
+  static const unicaEscena = 'És l’única escena que hi ha.';
+  static String esVeu(String escena) => 'Es veu l’escena $escena.';
+  static const tornaEnMarxa = 'Torna’l a posar en marxa';
+  static const tornaEsperar = 'Torna a esperar el polsador';
+  static const tornaFixa = 'Torna a l’escena fixa';
+  static const acabaConfigurar = 'Acaba de configurar';
+  static const queHaDeFer = 'Què ha de fer';
+  static const unaEscenaFixa = 'Una escena fixa';
+  static const unaEscenaFixaDetall = 'Sempre la mateixa llum, sense cicle.';
+  static const cicleAutomatic = 'Cicle automàtic';
+  static const cicleAutomaticDetall = 'Es va repetint tot sol.';
+  static const cicleAmbPolsador = 'Cicle amb polsador';
+  static const cicleAmbPolsadorDetall =
+      'Fa una volta cada cop que algú el prem.';
+  static const calMesEscenes = 'Cal més d’una escena.';
+  static const quedaDesat =
+      'Queda desat. També és el que farà quan li torni el corrent.';
+  static const encaraNoTriat =
+      'Encara no has triat res. Quan li torni el corrent, ensenyarà '
+      'l’escena 1.';
+
+  // Cicle
+  static const engega = 'Engega';
+  static const engegaAra = 'Engega ara';
+  static const pausa = 'Pausa';
+  static const atura = 'Atura';
+  static const engegat = 'Engegat';
+  static const enPausa = 'En pausa';
+  static const aturat = 'Aturat';
+  static const aPunt = 'A punt per començar';
+  static String esProva(String escena) =>
+      'És una prova: en aturar-lo, tornarà a l’escena fixa ($escena).';
+  static const cicleUnaEscena =
+      'Cal més d’una escena. Afegeix-ne una altra a Escenes.';
+  static const comCanvia = 'Com canvia cada llum';
+  static const elsNumeros =
+      'Els números són les escenes. Entre l’una i l’altra hi ha la transició.';
+  static String franjaCicle(String nom) => 'Com canvia $nom durant el cicle';
+  static const quantDura = 'Quant dura';
+  static String transicioA(String escena) => 'Transició a $escena';
+  static String menysDurada(String nom) => 'Menys durada, $nom';
+  static String mesDurada(String nom) => 'Més durada, $nom';
+  static String escriuDurada(String nom) => 'Escriu quant dura, $nom';
+  static String quantDuraAixo(String nom) => 'Quant dura «$nom»?';
+  static const minuts = 'Minuts';
+  static const segons = 'Segons';
+  static const duradaRang =
+      'De 0,1 segons a 70 minuts. Hi pots posar dècimes: 6,5.';
 
   // Escenes
   static const esVeuAra = 'El pessebre ensenya aquesta escena ara mateix.';
@@ -53,11 +121,23 @@ class TextosV3 {
       'S’ha desactivat per configurar les escenes. Si no l’actives, en '
       'prémer-lo no passarà res.';
   static const deixaParat = 'Deixa-ho parat';
+  static const vesFixa = 'Vols tornar a l’escena fixa?';
+  static String vesFixaDetall(String fixa, String ara) =>
+      'La que ha de quedar sempre és «$fixa». Ara es veu «$ara», que és la que '
+      'estaves configurant.';
+  static const tornaHi = 'Torna-hi';
+  static const deixaAixi = 'Deixa-ho així';
+  static const cincMinuts =
+      ' Si et desconnectes sense fer-ho, l’EVO ho farà tot sol al cap de '
+      '5 minuts.';
   static const engegaCicle = 'Engega’l';
   static const activaPolsador = 'Activa’l';
   static const cicleQuedaAturat =
       'El cicle estava aturat per configurar les escenes. Si l’EVO no s’ha '
       'apagat, continua aturat: torna a connectar per engegar-lo.';
+  static const quedaConfigurant =
+      'Estaves configurant les escenes. Si no et tornes a connectar, al cap de '
+      '5 minuts l’EVO tornarà a fer el que hi ha desat.';
 
   // El control d'un llum
   static const unSolLlum = 'Un sol llum';
@@ -91,8 +171,6 @@ class TextosV3 {
       'No canvia: a les dues escenes està igual, i no li cal cap transició.';
   static const unaSolaEscena =
       'Amb una sola escena no hi ha cap transició. Afegeix-ne una altra.';
-  static const encaraNo =
-      'Aquesta part encara no és feta. Arribarà en els passos següents.';
 
   // Connexió
   static const sensePessebre = 'ARDMX EVO';

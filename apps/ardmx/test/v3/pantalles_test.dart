@@ -61,7 +61,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    await obreApp(tester, exemple());
+    await obreApp(tester, exemple(), seccio: 'Xarxa');
     expect(find.text('Cova dels pastors'), findsOneWidget);
     expect(find.text('16 de 510'), findsOneWidget);
     expect(find.text('6 elements'), findsOneWidget);
@@ -74,6 +74,10 @@ void main() {
     await tester.binding.handlePopRoute();
     await espera(tester);
     expect(find.text('16 de 510'), findsOneWidget);
+    // Després, al Pessebre, que és l'entrada.
+    await tester.binding.handlePopRoute();
+    await espera(tester);
+    expect(find.text('Què ha de fer'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await espera(tester);
     expect(find.text('Vols desconnectar-te de l’EVO?'), findsOneWidget);
@@ -87,7 +91,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, tauleta);
-    await obreApp(tester, exemple());
+    await obreApp(tester, exemple(), seccio: 'Xarxa');
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text('16 de 510'), findsOneWidget);
     expect(find.text('Sortida 1'), findsOneWidget);
@@ -103,7 +107,7 @@ void main() {
   testWidgets('afegir un descodificador', (tester) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Afegeix un dispositiu'));
     for (final t in ['Relé', 'ARDMX Media', 'Descriu un altre aparell']) {
       expect(find.text(t), findsNothing);
@@ -145,7 +149,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple()..respon('V80=3|21|12|x|Y');
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Afegeix un dispositiu'));
     await toca(tester, find.text('Focus RGBW'));
     expect(find.text('Lliure. Ocuparà els canals 17 a 20.'), findsOneWidget);
@@ -161,7 +165,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Llums de la cova'));
     evo.rebudes.clear();
     await toca(tester, find.text('3 llums').at(1));
@@ -192,7 +196,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Llums de la cova'));
     evo.rebudes.clear();
     await tester.enterText(find.widgetWithText(TextField, 'Foc'), 'Foguera');
@@ -214,7 +218,7 @@ void main() {
   testWidgets('Prova: només un alhora, i s’acaba sola', (tester) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Llums de la cova'));
     await toca(tester, find.text('Prova').at(0));
     expect(evo.provant, (1, 1));
@@ -233,7 +237,7 @@ void main() {
     final evo = exemple()
       ..respon('V80=3|40|1|rele|Motor')
       ..respon('V81=3|1|Molí|I:1');
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Motor'));
     expect(find.widgetWithText(TextField, 'Molí'), findsOneWidget);
     expect(find.text('Prova'), findsNothing);
@@ -252,7 +256,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo);
+    await obreApp(tester, evo, seccio: 'Xarxa');
     await toca(tester, find.text('Focus de la dreta'));
     await toca(tester, boto('Canvia'));
     await tester.enterText(find.widgetWithText(TextField, '13'), '12');
@@ -294,7 +298,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    await obreApp(tester, exemple());
+    await obreApp(tester, exemple(), seccio: 'Xarxa');
     void posicio(List<int> on) {
       for (var n = 1; n <= 9; n++) {
         final clau = Key('dip$n-${on.contains(n) ? 'on' : 'off'}');
@@ -328,7 +332,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    final bluetooth = await obreApp(tester, exemple());
+    final bluetooth = await obreApp(tester, exemple(), seccio: 'Xarxa');
     await toca(tester, find.text('Llums de la cova'));
     await toca(tester, find.text('3 llums').at(1));
     bluetooth.cau();
@@ -351,7 +355,7 @@ void main() {
     testWidgets('hi cap tot: $nom', (tester) async {
       // La pantalla d'inici, que no és de la v3, no cap en les més petites.
       finestra(tester, mobil);
-      await obreApp(tester, exemple());
+      await obreApp(tester, exemple(), seccio: 'Xarxa');
       finestra(tester, mida, lletra: lletra);
       await espera(tester);
       final vista = find.byType(Scrollable);

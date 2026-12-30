@@ -231,21 +231,65 @@ class ClientEvo {
   Future<void> mostraEscena(int numero) =>
       _cua.demana(85, '$numero', esLaMeva: (r) => r == '$numero');
 
+  // ---- V88: què fa el pessebre i cicle (firmware 3.2) ----
+
+  static final _cicle = RegExp(
+    r'^([0-3])\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([0-3])\|(\d+)\|(\d+)$',
+  );
+
+  Future<EstatCicle> cicle() => _ordreCicle('?');
+
+  /// Des del principi, o continua si és en pausa.
+  Future<EstatCicle> engega() => _ordreCicle('1');
+  Future<EstatCicle> pausa() => _ordreCicle('2');
+  Future<EstatCicle> atura() => _ordreCicle('0');
+
+  /// Surt de configurar i fa el que hi ha desat.
+  Future<EstatCicle> fesElDesat() => _ordreCicle('desat');
+
+  /// Tria i desa què ha de fer. Els dos cicles no engeguen res; l'escena fixa
+  /// atura el cicle i l'ensenya.
+  Future<EstatCicle> tria(QueHaDeFer que, [int escena = 0]) => _ordreCicle(
+    'final|${que.index}${que == QueHaDeFer.escenaFixa ? '|$escena' : ''}',
+  );
+
+  /// Repetir-ne una no canvia res: es poden reintentar.
+  Future<EstatCicle> _ordreCicle(String cos) async {
+    final m = _cicle.firstMatch(
+      await _cua.demana(88, cos, esLaMeva: _cicle.hasMatch),
+    )!;
+    final [marxa, fase, tFase, tCicle, total, desat, fixa, configurant] = [
+      for (var i = 1; i <= 8; i++) int.parse(m[i]!),
+    ];
+    return EstatCicle(
+      marxa: MarxaCicle.values[marxa],
+      fase: fase,
+      tempsFase: tFase,
+      tempsCicle: tCicle,
+      total: total,
+      desat: QueHaDeFer.values[desat],
+      escenaFixa: fixa,
+      configurant: configurant,
+    );
+  }
+
+  // ---- El cicle sense V88 (firmware 3.0 i 3.1) ----
+
   /// Què fa el cicle, o null si ja està aturat. En pausa també compta.
-  Future<ModeCicle?> cicle() async => switch (await _numero(_vMode)) {
+  Future<ModeCicle?> cicleAntic() async => switch (await _numero(_vMode)) {
     1 => ModeCicle.automatic,
     2 => ModeCicle.polsador,
     _ => await _numero(_vFase) > 0 ? ModeCicle.manual : null,
   };
 
   /// Torna a posar el cicle com estava abans de [mostraEscena].
-  Future<void> engegaCicle(ModeCicle mode) async {
+  Future<void> engegaCicleAntic(ModeCicle mode) async {
     switch (mode) {
       case ModeCicle.automatic:
         await _posaNumero(_vMode, 1);
       case ModeCicle.polsador:
         await _posaNumero(_vMode, 2);
-      case ModeCicle.manual:
+      case ModeCicle.manual || ModeCicle.escenaFixa:
         // La pantalla del cicle de l'app v2: només s'hi pot engegar des d'allà.
         await _posaNumero(_vPantalla, 1);
         await _posaNumero(_vPausa, 0);
@@ -257,8 +301,6 @@ class ClientEvo {
   Future<int> escenaVista() => _numero(_vEscena);
 
   // ---- V00 a V59: números, com a la v2 ----
-  //
-  // V88 els substituirà al pas del cicle.
 
   static const _vEscena = 9, _vFase = 10, _vMode = 11, _vEngega = 12;
   static const _vPausa = 13, _vPantalla = 50;

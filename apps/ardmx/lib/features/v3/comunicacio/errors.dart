@@ -47,6 +47,8 @@ class ErrorEvo extends ErrorComunicacio {
         return 'Aquesta transició no és bona.';
       case 'durada':
         return 'Aquesta durada no és bona: el mínim és de 0,1 segons.';
+      case 'escenes':
+        return 'Per fer un cicle cal més d’una escena.';
       case 'cicle':
         return 'El cicle no pot durar més de 70 minuts.';
       default:

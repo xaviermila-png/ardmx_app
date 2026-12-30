@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>El pessebre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 390px; min-height: 960px; box-sizing: border-box; display: flex; flex-direction: column; background: #FAFAFA; color: #202124; font-family: Poppins, sans-serif">
+  <header style="display: flex; align-items: center; justify-content: flex-end; padding: 18px 16px 6px; font-size: 13px; font-weight: 500; color: #1E6B35"><span style="display: flex; align-items: center; gap: 7px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #1E6B35" aria-hidden="true"></span>Connectat</span></header>
+  <main style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 0 16px 20px">
+    <h1 style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 600">Cova dels pastors</h1>
+    <section aria-live="polite" style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 18px; background: {{ fonsEstat }}; color: {{ textEstat }}">
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px">{{ petit }}</span><span style="font-size: 22px; line-height: 1.3; font-weight: 600">{{ gran }}</span><span style="font-size: 15px; line-height: 1.45">{{ sota }}</span></div>
+      <sc-if value="{{ configurant }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ surt }}" style="min-height: 54px; border: 0; border-radius: 12px; background: #FFFFFF; color: #3F2380; font: 600 16px Poppins, sans-serif; cursor: pointer">Torna'l a posar en marxa</button>
+      </sc-if>
+      <sc-if value="{{ teBotons }}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 10px">
+          <button type="button" onClick="{{ engega }}" style="min-height: 54px; border: 0; border-radius: 12px; background: #5E35B1; color: #FFFFFF; font: 600 16px Poppins, sans-serif; cursor: pointer">{{ boto }}</button>
+          <button type="button" onClick="{{ atura }}" style="min-height: 54px; border: 1px solid #5E35B1; border-radius: 12px; background: #FFFFFF; color: #5E35B1; font: 600 16px Poppins, sans-serif; cursor: pointer">Atura</button>
+        </div>
+      </sc-if>
+    </section>
+    <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <legend style="padding: 0 0 10px; font-size: 18px; font-weight: 600">Què ha de fer</legend>
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid {{ m.vora }}; border-radius: 14px; background: {{ m.fons }}">
+          <label style="display: flex; align-items: center; gap: 14px; min-height: 48px; cursor: pointer">
+            <input type="radio" name="{{ grup }}" checked="{{ m.triat }}" onChange="{{ m.tria }}" style="flex: none; width: 24px; height: 24px; margin: 0; accent-color: #5E35B1">
+            <span style="display: flex; flex-direction: column"><span style="font-size: 17px; font-weight: 600">{{ m.nom }}</span><span style="font-size: 14px; line-height: 1.45; color: #4A4458">{{ m.diu }}</span></span>
+          </label>
+          <sc-if value="{{ m.escenes }}" hint-placeholder-val="{{ false }}">
+            <div role="group" aria-label="Quina escena" style="display: flex; flex-wrap: wrap; gap: 8px">
+              <sc-for list="{{ escenes }}" as="x" hint-placeholder-count="3"><button type="button" aria-pressed="{{ x.triada }}" onClick="{{ x.tria }}" style="min-height: 46px; padding: 0 14px; border: 1px solid #5E35B1; border-radius: 23px; background: {{ x.fons }}; color: {{ x.text }}; font: 500 15px Poppins, sans-serif; cursor: pointer">{{ x.nom }}</button></sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #5F6368">Queda desat. També és el que farà quan li torni el corrent.</p>
+    </fieldset>
+  </main>
+  <nav aria-label="Seccions" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 6px 14px; background: #FFFFFF; border-top: 1px solid #E5E7EB">
+    <button type="button" aria-current="page" style="min-height: 58px; padding: 0; border: 0; background: none; font: 600 13px Poppins, sans-serif; color: #5E35B1; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 20px; border-radius: 16px; background: #EFEAFB; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7M6 9v11h12V9M10 20v-6h4v6"></path></svg></span>Pessebre</button>
+    <button type="button" style="min-height: 58px; padding: 0; border: 0; background: none; font: 500 13px Poppins, sans-serif; color: #5F6368; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 20px; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg></span>Xarxa</button>
+    <button type="button" style="min-height: 58px; padding: 0; border: 0; background: none; font: 500 13px Poppins, sans-serif; color: #5F6368; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 20px; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="13" rx="2"></rect><path d="M8 3h11a2 2 0 0 1 2 2v11"></path></svg></span>Escenes</button>
+    <button type="button" style="min-height: 58px; padding: 0; border: 0; background: none; font: 500 13px Poppins, sans-serif; color: #5F6368; display: flex; flex-direction: column; align-items: center; gap: 3px"><span style="padding: 4px 20px; display: flex"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4h-4"></path></svg></span>Cicle</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estat":{"editor":"enum","options":["cicle","polsador","fixa","config"],"default":"cicle"},"$preview":{"width":390,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const e = props.estat ?? 'cicle';
+    this.state = { mode: { fixa: 0, polsador: 2 }[e] ?? 1, va: e === 'cicle' ? 1 : 0, esc: 2, conf: e === 'config' };
+  }
+  renderVals() {
+    const s = this.state, N = ['1 Dia', '2 Capvespre', '3 Nit'];
+    const estat = s.conf ? ['Estàs configurant', 'Aturat a 2 Capvespre', 'Mentre configures, ni el cicle ni el polsador no canvien els llums.']
+      : s.mode === 0 ? ['Ara mateix', 'Escena ' + N[s.esc], 'Es queda sempre així.']
+      : s.va === 1 ? ['Ara mateix', 'Cicle en marxa', 'De Capvespre a Nit · 0:42 de 1:35']
+      : s.va === 2 ? ['Ara mateix', 'Cicle en pausa', 'De Capvespre a Nit · 0:42 de 1:35']
+      : s.mode === 2 ? ['Ara mateix', 'Espera el polsador', 'Es veu l’escena 1 Dia.'] : ['Ara mateix', 'Cicle aturat', 'Es veu l’escena 1 Dia.'];
+    return {
+      petit: estat[0], gran: estat[1], sota: estat[2], configurant: s.conf, teBotons: !s.conf && s.mode > 0,
+      fonsEstat: s.conf ? '#3F2380' : '#EFEAFB', textEstat: s.conf ? '#FFFFFF' : '#3F2380', grup: 'mode-' + (this.props.estat ?? 'cicle'),
+      boto: s.va === 1 ? 'Pausa' : s.va === 2 ? 'Continua' : 'Engega ara',
+      engega: () => this.setState({ va: s.va === 1 ? 2 : 1 }), atura: () => this.setState({ va: 0 }),
+      surt: () => this.setState({ conf: false, va: s.mode === 1 ? 1 : 0 }),
+      modes: [['Una escena fixa', 'Sempre la mateixa llum, sense cicle.'], ['Cicle automàtic', 'Es va repetint tot sol.'], ['Cicle amb polsador', 'Fa una volta cada cop que algú el prem.']].map((m, k) => ({
+        nom: m[0], diu: m[1], triat: s.mode === k, escenes: k === 0 && s.mode === 0, vora: s.mode === k ? '#5E35B1' : '#DDD6EE', fons: s.mode === k ? '#F7F4FD' : '#FFFFFF',
+        tria: () => this.setState({ mode: k, va: k === 1 ? 1 : 0, conf: false })
+      })),
+      escenes: N.map((nom, k) => ({ nom, triada: k === s.esc, tria: () => this.setState({ esc: k }), fons: k === s.esc ? '#5E35B1' : '#FFFFFF', text: k === s.esc ? '#FFFFFF' : '#5E35B1' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

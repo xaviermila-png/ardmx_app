@@ -38,7 +38,7 @@ class _Canal {
 /// compara amb respostes del firmware de debò). [identitat] permet fer-lo
 /// passar per un altre model.
 class EvoSimulat implements EnllacEvo {
-  EvoSimulat({this.pin = '', this.identitat, this.firmware = '3.1.0'});
+  EvoSimulat({this.pin = '', this.identitat, this.firmware = '3.2.0'});
 
   String pin;
   String? identitat;
@@ -169,8 +169,30 @@ class EvoSimulat implements EnllacEvo {
     return r == null ? null : '!V${v.toString().padLeft(2, '0')}=$r\$';
   }
 
-  /// V11: 1 automàtic, 2 polsador, 7 des de l'app. V10: la fase del cicle, o 0.
+  /// V11, el que fa ara: 1 automàtic, 2 polsador, 3-6 escena 1-4 fixa, 7 des de
+  /// l'app. V10: la fase del cicle, o 0.
   int mode = 7, fase = 0;
+
+  /// El que hi ha desat, i farà en donar-li corrent: com [mode], i 8-11 escena
+  /// 5-8 fixa.
+  int desat = 7;
+  bool configurant = false, pausa = false;
+
+  /// Dècimes de segon. Aquí el temps no passa sol.
+  int tempsFase = 0;
+
+  /// Com si li tornés el corrent.
+  void reinicia() {
+    configurant = false;
+    _atura();
+    if (_fixa > 0) {
+      _mostraFixa();
+    } else {
+      _mostraEscena1(desat);
+      if (desat == 1) _posaEnMarxa();
+    }
+  }
+
   final _v = <int, double>{};
 
   String? _numero(int v, String x) {
@@ -186,16 +208,157 @@ class EvoSimulat implements EnllacEvo {
     _v[v] = double.tryParse(x) ?? 0;
     if (v == 11 && _v[v] != mode) {
       _atura();
-      mode = _v[v]!.round();
+      mode = desat = _v[v]!.round();
+      configurant = false;
       if (mode == 1) fase = 1;
     }
-    if (mode == 7 && _v[50] == 1) fase = _v[12] == 1 ? 1 : 0;
+    if (mode == 7 && _v[50] == 1) {
+      fase = _v[12] == 1 ? 1 : 0;
+      if (fase == 1) configurant = false;
+    }
     return null;
   }
 
   void _atura() {
-    fase = 0;
+    fase = tempsFase = 0;
+    pausa = false;
     _v[12] = _v[13] = 0;
+  }
+
+  void _posaEnMarxa() {
+    fase = 1;
+    tempsFase = 0;
+    pausa = false;
+  }
+
+  int get _fixa => desat >= 3 && desat <= 6
+      ? desat - 2
+      : desat >= 8
+      ? desat - 3
+      : 0;
+  int get _final => desat <= 2
+      ? desat
+      : _fixa > 0
+      ? 3
+      : 0;
+
+  void _mostraEscena1(int mode) {
+    this.mode = mode;
+    configurant = false;
+    escenaVista = 1;
+  }
+
+  void _mostraFixa() {
+    mode = _fixa <= 4 ? _fixa + 2 : 7;
+    configurant = false;
+    escenaVista = _fixa <= 4 ? 1 : _fixa;
+  }
+
+  void _engega() {
+    if (fase > 0) {
+      pausa = false;
+      return;
+    }
+    if (_final == 0) desat = 1;
+    mode = _final == 2 ? 2 : 1;
+    configurant = false;
+    _posaEnMarxa();
+  }
+
+  void _tria(int nou) {
+    final abans = _final;
+    desat = nou;
+    if (fase > 0) {
+      if (mode == nou) return;
+      mode = nou;
+      configurant = false;
+    } else if (abans != nou && !configurant) {
+      _mostraEscena1(nou == 2 ? 2 : 7);
+    }
+  }
+
+  void _fesElDesat() {
+    final que = _final;
+    if (!configurant) {
+      if (que == 1 || que == 2 ? fase > 0 || mode == 2 : fase == 0) {
+        if (pausa) _engega();
+        return;
+      }
+      _atura();
+    }
+    if (que == 3) {
+      _mostraFixa();
+    } else if (que == 1 && _escenes > 1) {
+      _engega();
+    } else {
+      _mostraEscena1(
+        que == 1
+            ? 3
+            : que == 2
+            ? 2
+            : 7,
+      );
+    }
+  }
+
+  String _v88(String x) {
+    switch (x) {
+      case '?':
+        break;
+      case '0':
+        if (fase > 0) {
+          _atura();
+          _final == 3 ? _mostraFixa() : _mostraEscena1(_final == 2 ? 2 : 7);
+        }
+      case '2':
+        if (fase > 0) pausa = true;
+      case 'desat':
+        _fesElDesat();
+      case '1' || 'final|1' || 'final|2':
+        if (_escenes < 2) return 'ERROR|escenes';
+        x == '1' ? _engega() : _tria(int.parse(x.substring(6)));
+      case _ when x.startsWith('final|3|'):
+        final e = _enter(x.substring(8));
+        if (e < 1 || e > _escenes) return 'ERROR|escena';
+        if (_fixa != e || fase > 0 || configurant) {
+          desat = e <= 4 ? e + 2 : e + 3;
+          _atura();
+          _mostraFixa();
+        }
+      default:
+        return 'ERROR|ordre';
+    }
+    final marxa = fase > 0
+        ? (pausa ? 2 : 1)
+        : mode == 2
+        ? 3
+        : 0;
+    final cicle = _durades
+        .take(fase > 0 ? fase - 1 : 0)
+        .fold(0, (a, b) => a + b);
+    return '$marxa|$fase|$tempsFase|${cicle + tempsFase}|${_cicle(_escenes)}'
+        '|$_final|$_fixa|${configurant ? escenaVista : 0}';
+  }
+
+  void _posaEscenes(int nombre) {
+    if (nombre == _escenes) return;
+    if (_fixa > nombre) desat = 3;
+    final segueix = nombre > 1 && nombre < _escenes && fase > 0;
+    _escenes = nombre;
+    escenaVista = 1;
+    if (segueix) {
+      if (fase > nombre * 2) {
+        fase = 1;
+        tempsFase = 0;
+      }
+      return;
+    }
+    _atura();
+    if (_final == 3 && mode != 1 && !configurant) {
+      _mostraFixa();
+    } else if (mode == 1) {
+      nombre == 1 ? mode = 3 : _posaEnMarxa();
+    }
   }
 
   String? _respon(int v, String x) {
@@ -231,8 +394,11 @@ class EvoSimulat implements EnllacEvo {
         if (e < 1 || e > _escenes) return 'ERROR|escena';
         escenaVista = e;
         mode = 7;
+        configurant = true;
         _atura();
         return '$e';
+      case 88 when _te31 && !firmware.startsWith('3.1'):
+        return _v88(x);
       case 87 when _te31:
         return _v87(x, c);
       case 89 when _te31:
@@ -614,11 +780,7 @@ class EvoSimulat implements EnllacEvo {
         if (nombre != _escenes && _massaLlarg(_cicle(nombre))) {
           return 'ERROR|cicle';
         }
-        if (nombre != _escenes) {
-          _atura();
-          escenaVista = 1;
-        }
-        _escenes = nombre;
+        _posaEscenes(nombre);
       }
       return '0|$_escenes|8';
     }

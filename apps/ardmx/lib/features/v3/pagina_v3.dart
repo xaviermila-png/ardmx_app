@@ -8,6 +8,7 @@ import '../../core/bluetooth/device_identification_service.dart';
 import '../../routing/app_router.dart';
 import '../../state/providers.dart';
 import '../../widgets/pin_dialog.dart';
+import 'cicle/pagina_cicle.dart';
 import 'comu/colors.dart';
 import 'comu/estils.dart';
 import 'comu/mides.dart';
@@ -17,8 +18,22 @@ import 'dades/model.dart';
 import 'dades/sessio.dart';
 import 'escenes/cicle_aturat.dart';
 import 'escenes/pagina_escenes.dart';
+import 'pessebre/pagina_pessebre.dart';
 import 'xarxa/pagina_xarxa.dart';
 import 'xarxa/vista.dart';
+
+/// En l'ordre del menú. S'obre pel Pessebre.
+enum Seccio {
+  pessebre(TextosV3.pessebre, Icons.home_outlined),
+  xarxa(TextosV3.xarxa, Icons.lan_outlined),
+  escenes(TextosV3.escenes, Icons.filter_none),
+  cicle(TextosV3.cicle, Icons.replay);
+
+  const Seccio(this.nom, this.icona);
+
+  final String nom;
+  final IconData icona;
+}
 
 /// Les pantalles v3: el menú, la connexió i, a dins, la secció triada.
 class PaginaV3 extends ConsumerStatefulWidget {
@@ -29,13 +44,10 @@ class PaginaV3 extends ConsumerStatefulWidget {
 }
 
 class _PaginaV3State extends ConsumerState<PaginaV3> {
-  static const _seccions = [
-    (TextosV3.xarxa, Icons.lan_outlined),
-    (TextosV3.escenes, Icons.filter_none),
-    (TextosV3.cicle, Icons.replay),
-  ];
+  Seccio _seccio = Seccio.pessebre;
 
-  int _seccio = 0;
+  /// On era abans d'entrar a Escenes, per si es cancel·la.
+  Seccio _anterior = Seccio.pessebre;
   bool _connectant = false;
   String? _avis;
   bool _sortint = false;
@@ -107,24 +119,25 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     final sessio = ref.read(sessioEvoProvider);
     if (sessio.feina != null) return;
     if (sessio.fase == FaseSessio.aPunt) {
-      if (_seccio == 0) {
+      if (_seccio == Seccio.xarxa) {
         final vista = ref.read(vistaXarxaProvider.notifier);
         if (ref.read(vistaXarxaProvider) is VistaElement &&
             !await surtDEscenes(context, ref)) {
           return;
         }
         if (!mounted || vista.enrere()) return;
-      } else if (_seccio == 1 &&
+      } else if (_seccio == Seccio.escenes &&
           !llistaIDetallJunts(MediaQuery.sizeOf(context)) &&
           ref.read(elementObertProvider) != null) {
         ref.read(elementObertProvider.notifier).obre(null);
         return;
-      } else {
-        await _triaSeccio(0);
+      }
+      if (_seccio != Seccio.pessebre) {
+        await _triaSeccio(Seccio.pessebre);
         return;
       }
       // Si s'ha de parlar del cicle, aquella pregunta ja permet quedar-se.
-      if (ref.read(cicleAturatProvider) != null) {
+      if (quedaConfigurant(ref)) {
         await _desconnecta();
         return;
       }
@@ -185,13 +198,14 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
                       child: NavigationRail(
                         minWidth: 96,
                         labelType: NavigationRailLabelType.all,
-                        selectedIndex: _seccio,
-                        onDestinationSelected: _triaSeccio,
+                        selectedIndex: _seccio.index,
+                        onDestinationSelected: (i) =>
+                            _triaSeccio(Seccio.values[i]),
                         destinations: [
-                          for (final (text, icona) in _seccions)
+                          for (final s in Seccio.values)
                             NavigationRailDestination(
-                              icon: Icon(icona),
-                              label: Text(text),
+                              icon: Icon(s.icona),
+                              label: Text(s.nom),
                               padding: const EdgeInsets.symmetric(vertical: 6),
                             ),
                         ],
@@ -204,15 +218,15 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
               )
             : cos,
         bottomNavigationBar:
-            aPunt && !junts && (_seccio != 0 || vista is VistaLlista)
+            aPunt && !junts && (_seccio != Seccio.xarxa || vista is VistaLlista)
             ? AbsorbPointer(
                 absorbing: sessio.feina != null,
                 child: NavigationBar(
-                  selectedIndex: _seccio,
-                  onDestinationSelected: _triaSeccio,
+                  selectedIndex: _seccio.index,
+                  onDestinationSelected: (i) => _triaSeccio(Seccio.values[i]),
                   destinations: [
-                    for (final (text, icona) in _seccions)
-                      NavigationDestination(icon: Icon(icona), label: text),
+                    for (final s in Seccio.values)
+                      NavigationDestination(icon: Icon(s.icona), label: s.nom),
                   ],
                 ),
               )
@@ -221,19 +235,22 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     );
   }
 
-  Future<void> _triaSeccio(int i) async {
-    if (i == _seccio) return;
+  Future<void> _triaSeccio(Seccio nova) async {
+    if (nova == _seccio) return;
     final alControl =
-        _seccio == 0 && ref.read(vistaXarxaProvider) is VistaElement;
-    if (i != 1 &&
-        (_seccio == 1 || alControl) &&
+        _seccio == Seccio.xarxa && ref.read(vistaXarxaProvider) is VistaElement;
+    if (nova != Seccio.escenes &&
+        (_seccio == Seccio.escenes || alControl) &&
         !await surtDEscenes(context, ref)) {
       return;
     }
     if (!mounted) return;
     if (alControl) ref.read(vistaXarxaProvider.notifier).enrere();
     ref.read(elementObertProvider.notifier).obre(null);
-    setState(() => _seccio = i);
+    setState(() {
+      _anterior = _seccio;
+      _seccio = nova;
+    });
   }
 
   Widget _feina(String text) => Material(
@@ -257,8 +274,11 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     final capcalera = Row(
       children: [
         Expanded(
+          // Al Pessebre, el nom ja és el títol.
           child: Text(
-            sessio.estat.pessebre.isEmpty
+            _seccio == Seccio.pessebre
+                ? ''
+                : sessio.estat.pessebre.isEmpty
                 ? TextosV3.sensePessebre
                 : sessio.estat.pessebre,
             style: EstilsV3.etiqueta.copyWith(color: ColorsV3.textFluix),
@@ -303,23 +323,16 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
         ),
       ],
     );
-    if (_seccio == 0) return PaginaXarxa(junts: junts, capcalera: capcalera);
-    if (_seccio == 1) {
-      return EntradaEscenes(
+    return switch (_seccio) {
+      Seccio.pessebre => PaginaPessebre(junts: junts, capcalera: capcalera),
+      Seccio.xarxa => PaginaXarxa(junts: junts, capcalera: capcalera),
+      Seccio.escenes => EntradaEscenes(
         key: const Key('escenes'),
-        cancella: () => setState(() => _seccio = 0),
+        cancella: () => setState(() => _seccio = _anterior),
         child: PaginaEscenes(junts: junts, capcalera: capcalera),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24),
-      children: [
-        capcalera,
-        Text(_seccions[_seccio].$1, style: EstilsV3.titol),
-        const SizedBox(height: 14),
-        const Text(TextosV3.encaraNo, style: EstilsV3.textFluix),
-      ],
-    );
+      ),
+      Seccio.cicle => PaginaCicle(junts: junts, capcalera: capcalera),
+    };
   }
 
   /// Llegint, sense resposta o sense connexió.
@@ -346,10 +359,15 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
               const Text(TextosV3.tallada, style: EstilsV3.subtitol),
               const SizedBox(height: 12),
               const Text(TextosV3.talladaComprova, style: EstilsV3.text),
-              if (ref.read(cicleAturatProvider)?.mode
-                  case ModeCicle.automatic || ModeCicle.manual) ...[
+              if (ref.read(cicleAturatProvider)?.mode case final mode?
+                  when mode != ModeCicle.polsador || sessio.estat.teCicle) ...[
                 const SizedBox(height: 12),
-                const Text(TextosV3.cicleQuedaAturat, style: EstilsV3.text),
+                Text(
+                  sessio.estat.teCicle && mode != ModeCicle.manual
+                      ? TextosV3.quedaConfigurant
+                      : TextosV3.cicleQuedaAturat,
+                  style: EstilsV3.text,
+                ),
               ],
               if (_avis != null) ...[
                 const SizedBox(height: 12),

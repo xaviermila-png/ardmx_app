@@ -24,9 +24,31 @@ final cicleAturatProvider =
 
 class ControlCicleAturat extends Notifier<CicleAturat?> {
   @override
-  CicleAturat? build() => null;
+  CicleAturat? build() {
+    // Si l'EVO ja no està configurant, no hi ha res per oferir.
+    ref.listen(sessioEvoProvider.select((s) => s.cicle), (_, cicle) {
+      if (cicle != null && cicle.configurant == 0) state = null;
+    });
+    return null;
+  }
 
   void posa(CicleAturat? cicle) => state = cicle;
+}
+
+/// Què farà l'EVO quan deixi de configurar. null si no hi ha res per oferir.
+/// [anava]: ja feia el cicle, encara que no s'hagués triat res.
+ModeCicle? _queFara(EstatCicle c, {bool anava = false}) => switch (c.desat) {
+  QueHaDeFer.automatic => ModeCicle.automatic,
+  QueHaDeFer.polsador => ModeCicle.polsador,
+  QueHaDeFer.escenaFixa => ModeCicle.escenaFixa,
+  QueHaDeFer.noTriat => anava ? ModeCicle.manual : null,
+};
+
+/// L'EVO s'ha quedat configurant, i en desconnectar s'ha de dir.
+bool quedaConfigurant(WidgetRef ref) {
+  if (ref.read(cicleAturatProvider) != null) return true;
+  final c = ref.read(sessioEvoProvider).cicle;
+  return c != null && c.configurant > 0 && c.desat != QueHaDeFer.noTriat;
 }
 
 /// Es crida abans de deixar de configurar escenes, o de desconnectar. Si s'ha
@@ -37,64 +59,104 @@ Future<bool> surtDEscenes(
   WidgetRef ref, {
   bool desconnecta = false,
 }) async {
-  final aturat = ref.read(cicleAturatProvider);
-  if (aturat == null || (aturat.haDitNo && !desconnecta)) return true;
+  var aturat = ref.read(cicleAturatProvider);
+  if (aturat != null && aturat.haDitNo && !desconnecta) return true;
   final memoria = ref.read(cicleAturatProvider.notifier);
   final control = ref.read(sessioEvoProvider.notifier);
   final sessio = ref.read(sessioEvoProvider);
-  final polsador = aturat.mode == ModeCicle.polsador;
-  // Amb una sola escena no hi ha res per repetir.
-  if (!polsador && sessio.estat.nombreEscenes < 2) return true;
+  final teCicle = sessio.estat.teCicle;
+  var cicle = sessio.cicle;
   try {
-    // Si l'EVO s'ha reiniciat, pot ser que el cicle ja torni a anar.
-    if (await control.cicle() != null) {
+    // Si l'EVO s'ha reiniciat, pot ser que ja torni a fer el que toca.
+    final fet = teCicle
+        ? (cicle = await control.llegeixCicle()).configurant == 0
+        : aturat != null && await control.cicleAntic() != null;
+    if (fet) {
       memoria.posa(null);
       return true;
     }
   } on ErrorComunicacio {
     // Es pregunta igualment.
   }
+  if (teCicle && cicle != null) {
+    final mode = _queFara(cicle, anava: aturat?.mode == ModeCicle.manual);
+    aturat = mode == null
+        ? null
+        : (mode: mode, haDitNo: aturat?.haDitNo ?? false);
+  }
+  if (aturat == null) return true;
+  final mode = aturat.mode;
+  final polsador = mode == ModeCicle.polsador;
+  final fixa = mode == ModeCicle.escenaFixa;
+  // Amb una sola escena no hi ha res per repetir.
+  if (!polsador && !fixa && sessio.estat.nombreEscenes < 2) return true;
   if (!context.mounted) return false;
-  final engega = await showDialog<bool>(
+
+  Future<bool> engega() async {
+    final fet = await intenta(
+      context,
+      sessio.estat,
+      () => !teCicle
+          ? control.engegaCicleAntic(mode)
+          : mode == ModeCicle.manual
+          ? control.engega()
+          : control.fesElDesat(),
+    );
+    if (fet) memoria.posa(null);
+    return fet;
+  }
+
+  // Si ja es veu l'escena fixa, tornar-hi no canvia cap llum.
+  if (fixa && cicle!.escenaFixa == cicle.configurant) return engega();
+
+  final ara = sessio.nomEscena(sessio.escena);
+  final (titol, detall, no, si) = switch (mode) {
+    ModeCicle.polsador => (
+      TextosV3.tornaPolsador,
+      TextosV3.tornaPolsadorDetall,
+      TextosV3.deixaParat,
+      TextosV3.activaPolsador,
+    ),
+    ModeCicle.escenaFixa => (
+      TextosV3.vesFixa,
+      TextosV3.vesFixaDetall(sessio.nomEscena(cicle!.escenaFixa), ara),
+      TextosV3.deixaAixi,
+      TextosV3.tornaHi,
+    ),
+    _ => (
+      TextosV3.tornaCicle,
+      TextosV3.tornaCicleDetall(ara),
+      TextosV3.deixaParat,
+      TextosV3.engegaCicle,
+    ),
+  };
+  final resposta = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(polsador ? TextosV3.tornaPolsador : TextosV3.tornaCicle),
+      title: Text(titol),
       scrollable: true,
       constraints: MidesV3.dialeg,
       content: Text(
-        polsador
-            ? TextosV3.tornaPolsadorDetall
-            : TextosV3.tornaCicleDetall(
-                sessio.estat.escenes[sessio.escena]?.nomVisible ??
-                    'Escena ${sessio.escena}',
-              ),
+        teCicle && desconnecta && mode != ModeCicle.manual
+            ? '$detall${TextosV3.cincMinuts}'
+            : detall,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text(TextosV3.deixaParat),
+          child: Text(no),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: Text(
-            polsador ? TextosV3.activaPolsador : TextosV3.engegaCicle,
-          ),
+          child: Text(si),
         ),
       ],
     ),
   );
-  if (engega == null || !context.mounted) return false;
-  if (!engega) {
-    memoria.posa((mode: aturat.mode, haDitNo: true));
-    return true;
-  }
-  final fet = await intenta(
-    context,
-    sessio.estat,
-    () => control.engegaCicle(aturat.mode),
-  );
-  if (fet) memoria.posa(null);
-  return fet;
+  if (resposta == null || !context.mounted) return false;
+  if (resposta) return engega();
+  memoria.posa((mode: mode, haDitNo: true));
+  return true;
 }
 
 /// Tot el que configura una escena va aquí a dins: en obrir-se avisa si el
@@ -138,10 +200,23 @@ class _EntradaEscenesState extends ConsumerState<EntradaEscenes> {
     if (_error != null) setState(() => _error = null);
     final control = ref.read(sessioEvoProvider.notifier);
     try {
-      final cicle = await control.cicle();
+      // Què s'aturarà, si és que s'atura res; i què s'oferirà en sortir.
+      ModeCicle? atura, ofereix;
+      if (ref.read(sessioEvoProvider).estat.teCicle) {
+        final c = await control.llegeixCicle();
+        atura = switch (c.marxa) {
+          MarxaCicle.engegat || MarxaCicle.pausa => ModeCicle.automatic,
+          MarxaCicle.esperaPolsador => ModeCicle.polsador,
+          MarxaCicle.aturat => null,
+        };
+        // Si ja configurava, val el que ja es recorda.
+        if (c.configurant == 0) ofereix = _queFara(c, anava: c.girant);
+      } else {
+        atura = ofereix = await control.cicleAntic();
+      }
       if (!mounted) return;
-      if (cicle != null) {
-        final polsador = cicle == ModeCicle.polsador;
+      if (atura != null) {
+        final polsador = atura == ModeCicle.polsador;
         final segueix = await confirma(
           context,
           titol: polsador ? TextosV3.hiHaPolsador : TextosV3.hiHaCicle,
@@ -157,12 +232,15 @@ class _EntradaEscenesState extends ConsumerState<EntradaEscenes> {
           widget.cancella();
           return;
         }
+      }
+      await control.mostraEscena(ref.read(sessioEvoProvider).escena);
+      if (!mounted) return;
+      if (ofereix != null) {
         ref.read(cicleAturatProvider.notifier).posa((
-          mode: cicle,
+          mode: ofereix,
           haDitNo: false,
         ));
       }
-      await control.mostraEscena(ref.read(sessioEvoProvider).escena);
       if (mounted) setState(() => _dins = true);
     } on ErrorComunicacio catch (e) {
       if (mounted) setState(() => _error = e.missatge());

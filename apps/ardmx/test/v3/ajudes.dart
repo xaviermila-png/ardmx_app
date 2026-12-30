@@ -90,8 +90,13 @@ Future<void> espera(WidgetTester tester) async {
   }
 }
 
-/// L'app sencera, des de la pantalla d'inici, amb un EVO simulat.
-Future<BluetoothSimulat> obreApp(WidgetTester tester, EvoSimulat evo) async {
+/// L'app sencera, des de la pantalla d'inici, amb un EVO simulat. S'obre pel
+/// Pessebre; si [seccio] no és null, després va a aquella secció.
+Future<BluetoothSimulat> obreApp(
+  WidgetTester tester,
+  EvoSimulat evo, {
+  String? seccio,
+}) async {
   preparaPlataforma();
   final bluetooth = BluetoothSimulat(evo);
   await tester.pumpWidget(
@@ -108,5 +113,9 @@ Future<BluetoothSimulat> obreApp(WidgetTester tester, EvoSimulat evo) async {
   await espera(tester);
   await tester.tap(find.text('Connectar'));
   await espera(tester);
+  if (seccio != null) {
+    await tester.tap(find.text(seccio));
+    await espera(tester);
+  }
   return bluetooth;
 }

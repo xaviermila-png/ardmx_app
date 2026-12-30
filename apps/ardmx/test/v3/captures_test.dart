@@ -128,6 +128,44 @@ void main() {
 
       final evo = _exemple();
       final bluetooth = await obreApp(tester, evo);
+      Future<void> pessebre(String nom, List<String> ordres) async {
+        ordres.forEach(evo.respon);
+        await espera(tester);
+        await espera(tester);
+        await captura(tester, '${aparell}_$nom');
+      }
+
+      await pessebre('21_pessebre_sense_triar', ['V88=desat']);
+      evo
+        ..respon('V88=final|1')
+        ..respon('V88=1')
+        ..fase = 4
+        ..tempsFase = 20;
+      await pessebre('22_pessebre_cicle', []);
+      await pessebre('23_pessebre_polsador', ['V88=0', 'V88=final|2']);
+      await pessebre('24_pessebre_fixa', ['V88=final|3|3']);
+      await pessebre('25_pessebre_configurant', ['V88=final|1', 'V85=2']);
+      await toca(find.text('Cicle'));
+      await pessebre('26_cicle_aturat', ['V88=0', 'V88=final|3|3']);
+      evo
+        ..respon('V88=1')
+        ..fase = 2
+        ..tempsFase = 150;
+      await pessebre('27_cicle_prova', []);
+      if (aparell == 'mobil') {
+        await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+        await espera(tester);
+        await captura(tester, '${aparell}_28_quant_dura');
+        await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
+      }
+      await toca(find.text('20 s').first);
+      await captura(tester, '${aparell}_29_escriu_durada');
+      await toca(find.text('Cancel·la'));
+      evo
+        ..respon('V88=0')
+        ..respon('V88=final|1')
+        ..respon('V85=2');
+      await toca(find.text('Xarxa'));
       await captura(tester, '${aparell}_1_xarxa');
       await toca(find.text('Afegeix un dispositiu'));
       await captura(tester, '${aparell}_2_quin_aparell');
@@ -185,7 +223,7 @@ void main() {
       Finder cercle(String nom) =>
           find.byWidgetPredicate((w) => w is CercleLlum && w.nom == nom);
       if (aparell == 'mobil') await enrere();
-      evo.respon('V11=1');
+      evo.respon('V88=desat');
       await toca(find.text('Escenes'));
       await captura(tester, '${aparell}_14_avis_cicle');
       await toca(find.text('Continua'));

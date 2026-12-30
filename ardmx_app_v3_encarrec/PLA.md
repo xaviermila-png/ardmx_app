@@ -31,14 +31,13 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - Amb un firmware anterior al 3.1.0, l'app amaga «Prova».
 - **No s'ha de fer servir en relés, motors ni màquines de fum.** Quan s'afegeixin a l'app, caldrà pensar una altra «Prova».
 
-## `V88`: què fa el pessebre i cicle (firmware 3.2.0, fet; pendent de placa)
+## `V88`: què fa el pessebre i cicle (firmware 3.2.0, fet i provat a la placa el 30/12/2026)
 - `V88=?`: `estat|fase|temps_fase|temps_cicle|total|final|escena_fixa|configurant`, temps en dècimes.
   Estat: 0 aturat, 1 engegat, 2 en pausa, 3 esperant el polsador. Final: 1 automàtic, 2 polsador, 3 escena fixa, 0 no triat.
 - `V88=final|1`, `final|2` i `final|3|escena`: trien i desen què fa. És el que fa en tornar el corrent. L'escena fixa atura el cicle i s'ensenya; els altres dos no engeguen ni aturen res.
 - `V88=1`, `2` i `0`: engega, pausa i atura. Amb una escena fixa és una prova, i en aturar hi torna.
 - `V88=desat`: surt de configurar (V85) i fa el que hi ha desat. L'EVO ho fa sol si passen 5 minuts sense connexió.
 - Amb una sola escena, engegar o triar un cicle dona `ERROR|escenes`.
-- **Pantalla d'entrada «Pessebre»:** s'hi tria què fa, entre les tres opcions. Substitueix «Quan s'acaba» del disseny del Cicle. Falta definir-la.
 
 ## Velocitat de la connexió
 - Mesurat al Note10+ el 28/12/2026: 2 dispositius, 10 elements i 2 escenes, 61 missatges, 6,1 s. Android parla amb l'EVO cada 49 ms i cada missatge gasta dos torns.
@@ -56,10 +55,19 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - **Més opcions:** estrobo, canals sense determinar i els valors que surten pel DMX.
 - **Transició:** la franja fa servir els mateixos càlculs enters que el firmware (`dades/corbes.dart`), comparats amb 20.000 punts del firmware executat al PC (`test/v3/firmware/genera_corbes.py`).
 - **Afegir una escena:** copia l'anterior, comença en negre, o recupera la que es va treure (si l'EVO encara la guarda). L'escena s'omple abans d'afegir-la: si es talla a mitges, no s'ha afegit.
-- **Cicle sense V88:** l'estat es llegeix amb V10 i V11, i es torna a engegar amb V11 (automàtic o polsador) o V50, V13 i V12 (engegat des de l'app). Quan hi hagi `V88`, es pot simplificar.
+- **Cicle sense V88 (firmware 3.1):** l'estat es llegeix amb V10 i V11, i es torna a engegar amb V11 (automàtic o polsador) o V50, V13 i V12 (engegat des de l'app).
 - V85 també desactiva el polsador: s'avisa igual, i en sortir s'ofereix tornar-lo a activar.
 - Si es tria «Deixa-ho parat», no es torna a preguntar fins a desconnectar.
 - La connexió ràpida es manté mentre es configura una escena, des de totes dues entrades.
+
+## Pessebre i Cicle (pas 4, fets; pendents de provar amb l'EVO)
+- **Pessebre** (`pessebre/`) és la primera secció i la que s'obre. Obrir l'app només pregunta: no canvia res del que fa l'EVO.
+- Triar «Cicle automàtic» també l'engega (`V88=final|1` i després `V88=desat`). Triar «Cicle amb polsador» amb el cicle en marxa deixa acabar la volta.
+- Triar «Una escena fixa» comença per l'escena que es veu.
+- **En sortir d'Escenes** (`escenes/cicle_aturat.dart`) s'ofereix el que hi ha desat, sigui quina sigui de les tres opcions. Si ja es veu l'escena fixa, hi torna sense preguntar. Si no s'ha triat res, no es pregunta.
+- **Temps:** es pregunta `V88=?` cada segon només a Pessebre i a Cicle, i entremig el temps avança sol (`cicle/temps_cicle.dart`).
+- **Durades:** els botons van de segon en segon, i de dècima en dècima per sota d'un segon. Tocant el número s'escriu.
+- **Amb un firmware 3.1**, Xarxa i Escenes van com abans, i Pessebre i Cicle diuen que cal actualitzar.
 
 ## Lletra Poppins
 - Va dins de l'app (`assets/fonts/`, amb la llicència OFL) i la fan servir les pantalles v3 (`comu/tema.dart`).

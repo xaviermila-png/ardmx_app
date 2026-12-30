@@ -9,7 +9,7 @@ import 'trames.dart';
 /// següent. La cua de l'EVO és de 8 trossos i el que no hi cap es perd sense
 /// avisar.
 ///
-/// Els missatges de V79 a V85 i V89 es poden repetir sense canviar el resultat,
+/// Els missatges de V79 a V85, V88 i V89 es poden repetir sense canviar el resultat,
 /// i per això es poden reintentar. V87 no: tornaria a començar la prova.
 class CuaMissatges {
   CuaMissatges(

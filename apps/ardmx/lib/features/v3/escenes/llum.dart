@@ -52,6 +52,14 @@ ToSaturacio? toDe(int r, int g, int b) {
 int percent(int valor) => (valor * 100 / 255).round();
 int dePercent(num percent) => (percent * 255 / 100).round();
 
+/// Com [textDurada], però curt: «6,5 s», «1:20», «1:06,5».
+String textDuradaCurta(int decimes) {
+  if (decimes < 600) return textDurada(decimes);
+  final s = decimes % 600;
+  final segons = '${s ~/ 10}'.padLeft(2, '0');
+  return '${decimes ~/ 600}:$segons${s % 10 == 0 ? '' : ',${s % 10}'}';
+}
+
 /// Dècimes de segon: «6,5 s», «1 min 20 s».
 String textDurada(num decimes) {
   final d = decimes.round();

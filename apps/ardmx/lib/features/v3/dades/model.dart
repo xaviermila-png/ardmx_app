@@ -237,6 +237,67 @@ class EscenaEvo {
 
   EscenaEvo ambNom(String nom) =>
       EscenaEvo(numero: numero, nom: nom, durada: durada, transicio: transicio);
+
+  EscenaEvo ambDurades({int? durada, int? transicio}) => EscenaEvo(
+    numero: numero,
+    nom: nom,
+    durada: durada ?? this.durada,
+    transicio: transicio ?? this.transicio,
+  );
+}
+
+/// El cicle més llarg que accepta l'EVO, en dècimes de segon: 70 minuts.
+const maxCicle = 42000;
+
+/// Què fa ara (V88). Els números són els del firmware.
+enum MarxaCicle { aturat, engegat, pausa, esperaPolsador }
+
+/// Què ha de fer el pessebre, i què farà quan li torni el corrent. És el que
+/// hi ha desat. Els números són els del firmware.
+enum QueHaDeFer { noTriat, automatic, polsador, escenaFixa }
+
+/// La resposta de V88. Els temps, en dècimes de segon.
+class EstatCicle {
+  const EstatCicle({
+    this.marxa = MarxaCicle.aturat,
+    this.fase = 0,
+    this.tempsFase = 0,
+    this.tempsCicle = 0,
+    this.total = 0,
+    this.desat = QueHaDeFer.noTriat,
+    this.escenaFixa = 0,
+    this.configurant = 0,
+  });
+
+  final MarxaCicle marxa;
+
+  /// 1 escena 1, 2 transició de l'1 a la 2, 3 escena 2... 0 si no va.
+  final int fase;
+  final int tempsFase, tempsCicle, total;
+  final QueHaDeFer desat;
+
+  /// 0 si [desat] no és una escena fixa.
+  final int escenaFixa;
+
+  /// L'escena que s'està configurant (V85), o 0.
+  final int configurant;
+
+  bool get girant => marxa == MarxaCicle.engegat || marxa == MarxaCicle.pausa;
+
+  /// L'escena que ensenya si el cicle no va.
+  int get escena => configurant > 0
+      ? configurant
+      : escenaFixa > 0
+      ? escenaFixa
+      : 1;
+
+  /// Com queda quan es comença a configurar una escena.
+  EstatCicle ambConfigurant(int escena) => EstatCicle(
+    total: total,
+    desat: desat,
+    escenaFixa: escenaFixa,
+    configurant: escena,
+  );
 }
 
 /// Què engega el cicle, quan ensenyar una escena l'ha aturat.
@@ -247,8 +308,11 @@ enum ModeCicle {
   /// L'engega el polsador. Compta encara que ara estigui esperant.
   polsador,
 
-  /// S'ha engegat des de l'app.
+  /// S'ha engegat des de l'app, sense triar què ha de fer.
   manual,
+
+  /// No hi ha cicle: s'ensenya sempre la mateixa escena.
+  escenaFixa,
 }
 
 /// Número gran i petit del firmware: 3.1.0 és (3, 1).
@@ -285,6 +349,9 @@ class EstatEvo {
   /// V87 i V89 són del firmware 3.1.
   bool get teProvaIEscenes =>
       firmware.$1 > 3 || (firmware.$1 == 3 && firmware.$2 >= 1);
+
+  /// V88, i per tant el Pessebre i el Cicle, és del firmware 3.2.
+  bool get teCicle => firmware.$1 > 3 || (firmware.$1 == 3 && firmware.$2 >= 2);
 
   Iterable<ElementEvo> get elements => dispositius.expand((d) => d.elements);
 
