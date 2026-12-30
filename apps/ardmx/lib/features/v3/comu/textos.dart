@@ -1,3 +1,5 @@
+import '../dades/model.dart';
+
 /// Textos de les pantalles v3, junts perquè siguin fàcils de canviar.
 class TextosV3 {
   const TextosV3._();
@@ -124,11 +126,14 @@ class TextosV3 {
   static String elements(int n) => n == 1 ? '1 element' : '$n elements';
 
   /// Els canals de veritat, comptant l'adreça del dispositiu.
-  static String canalsDmx(List<int> c) => c.length == 1
-      ? 'canal DMX ${c.single}'
-      : c.last - c.first == c.length - 1
-      ? 'canals DMX ${c.first} a ${c.last}'
-      : 'canals DMX ${c.join(', ')}';
+  static String canalsDe(EstatEvo estat, ElementEvo e) {
+    final adreca = estat.dispositiu(e.id.dispositiu)?.adreca ?? 1;
+    final c = [for (final a in e.atributs) adreca + a.canal - 1];
+    return c.last - c.first == c.length - 1
+        ? canals(c.first, c.last)
+        : 'canals ${c.join(', ')}';
+  }
+
   static String canals(int a, int b) => a == b ? 'canal $a' : 'canals $a a $b';
 
   // Afegir

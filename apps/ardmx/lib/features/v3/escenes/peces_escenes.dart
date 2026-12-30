@@ -72,6 +72,32 @@ class MostraColor extends StatelessWidget {
   );
 }
 
+/// Un nom i, en petit i entre parèntesis, un detall.
+class NomIDetall extends StatelessWidget {
+  const NomIDetall(
+    this.nom,
+    this.detall, {
+    super.key,
+    this.estil = EstilsV3.camp,
+  });
+
+  final String nom;
+  final String? detall;
+  final TextStyle estil;
+
+  @override
+  Widget build(BuildContext context) => detall == null
+      ? Text(nom, style: estil)
+      : Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(nom, style: estil),
+            Text('($detall)', style: EstilsV3.petit),
+          ],
+        );
+}
+
 /// Un control lliscant de 0 a 100 amb el text a sobre. [onCanvi] només es
 /// crida quan el número canvia de debò.
 class Lliscant extends StatelessWidget {
@@ -83,6 +109,7 @@ class Lliscant extends StatelessWidget {
     required this.onCanvi,
     this.estil = EstilsV3.camp,
     this.estilText,
+    this.detall,
     this.onNom,
   });
 
@@ -94,6 +121,9 @@ class Lliscant extends StatelessWidget {
   final void Function(int) onCanvi;
   final TextStyle estil;
   final TextStyle? estilText;
+
+  /// En petit, al costat del nom.
+  final String? detall;
 
   /// Què passa en tocar el nom.
   final VoidCallback? onNom;
@@ -110,7 +140,7 @@ class Lliscant extends StatelessWidget {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onNom,
-                child: Text(nom, style: estil),
+                child: NomIDetall(nom, detall, estil: estil),
               ),
             ),
             Text(text, style: estilText ?? estil),

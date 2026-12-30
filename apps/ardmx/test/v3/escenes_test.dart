@@ -98,6 +98,9 @@ void main() {
       await toca(tester, find.text('2 Capvespre'));
       expect(evo.escenaVista, 2);
       expect(find.text('39 %'), findsOneWidget); // Foc: 100 de 255
+      expect(find.text('(canal 1)'), findsOneWidget);
+      expect(find.text('(canals 4 a 6)'), findsOneWidget);
+      expect(find.text('(canals 13 a 20)'), findsOneWidget);
       await mou(tester, lliscant('Foc'), 100);
       expect(evo.respon('V82=1|1|2'), r'!V82=1|1|2|I:255$');
       expect(evo.respon('V82=1|1|1'), r'!V82=1|1|1|I:50$');
@@ -122,7 +125,7 @@ void main() {
     await toca(tester, find.text('Escenes'));
     await toca(tester, cercle('Entrada'));
     expect(find.text('Tira RGB'), findsOneWidget);
-    expect(find.text('canals DMX 4 a 6'), findsOneWidget);
+    expect(find.text('canals 4 a 6'), findsOneWidget);
     // A dalt de tot, el vermell pur. La intensitat no canvia.
     final roda = tester.getRect(find.byKey(const Key('roda')));
     await tester.tapAt(roda.topCenter + const Offset(0, .5));
@@ -149,7 +152,7 @@ void main() {
     await toca(tester, cercle('Focus'));
     expect(find.text('Focus RGBW'), findsOneWidget);
     // El dispositiu comença al 13.
-    expect(find.text('canals DMX 13 a 20'), findsOneWidget);
+    expect(find.text('canals 13 a 20'), findsOneWidget);
     await mou(tester, lliscant('Blanc'), 100);
     await toca(tester, find.text('Més opcions').last);
     // Dues X: cadascuna ha d'anar al seu canal.

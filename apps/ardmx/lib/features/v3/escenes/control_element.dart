@@ -85,13 +85,10 @@ class ControlElement extends ConsumerWidget {
                       style: EstilsV3.subtitol.copyWith(fontSize: 22),
                     ),
                     Text(_tipus(sessio.estat, e), style: EstilsV3.petit),
-                    if (sessio.estat.dispositiu(id.dispositiu) case final d?)
-                      Text(
-                        TextosV3.canalsDmx([
-                          for (final a in e.atributs) d.adreca + a.canal - 1,
-                        ]),
-                        style: EstilsV3.petit,
-                      ),
+                    Text(
+                      TextosV3.canalsDe(sessio.estat, e),
+                      style: EstilsV3.petit,
+                    ),
                   ],
                 ),
               ),

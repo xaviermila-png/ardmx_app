@@ -158,6 +158,7 @@ class _FilaLlum extends ConsumerWidget {
     final id = (element: e.id, escena: sessio.escena);
     final v = sessio.valors(id);
     final clau = e.clauIntensitat;
+    final canals = TextosV3.canalsDe(sessio.estat, e);
     void obre() => ref.read(elementObertProvider.notifier).obre(e.id);
     return ColoredBox(
       color: triada ? ColorsV3.moratFons : Colors.transparent,
@@ -177,11 +178,12 @@ class _FilaLlum extends ConsumerWidget {
                       onTap: obre,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        child: Text(e.nomVisible, style: EstilsV3.camp),
+                        child: NomIDetall(e.nomVisible, canals),
                       ),
                     )
                   : Lliscant(
                       nom: e.nomVisible,
+                      detall: canals,
                       text: '${percent(v.de(clau))} %',
                       valor: percent(v.de(clau)),
                       estilText: EstilsV3.camp.copyWith(
