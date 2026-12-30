@@ -88,6 +88,17 @@ class TemaV3 {
         enabledBorder: vora(ColorsV3.voraCamp),
         focusedBorder: vora(ColorsV3.morat, 2),
       ),
+      sliderTheme: const SliderThemeData(
+        trackHeight: 8,
+        activeTrackColor: ColorsV3.morat,
+        inactiveTrackColor: Color(0xFFE4E1EA),
+        thumbColor: ColorsV3.morat,
+        overlayColor: Color(0x225E35B1),
+        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 10),
+        // El cercle no surt de l'amplada del control: es pot agafar tot.
+        overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
+        trackShape: RoundedRectSliderTrackShape(),
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,

@@ -92,9 +92,9 @@ class BotoEnrere extends StatelessWidget {
   );
 }
 
-/// Dues opcions, una de triada o cap.
-class DuesOpcions extends StatelessWidget {
-  const DuesOpcions({
+/// Opcions de costat, una de triada o cap.
+class Opcions extends StatelessWidget {
+  const Opcions({
     super.key,
     required this.opcions,
     required this.triada,
@@ -135,7 +135,7 @@ class DuesOpcions extends StatelessWidget {
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
+                            horizontal: 4,
                             vertical: 6,
                           ),
                           child: Text(

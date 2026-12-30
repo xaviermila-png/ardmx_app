@@ -32,7 +32,9 @@ class SessioEvo {
     this.progres,
     this.error,
     this.estat = const EstatEvo(),
+    this.escena = 1,
     this.pendents = const {},
+    this.transicionsPendents = const {},
     this.feina,
   });
 
@@ -45,8 +47,12 @@ class SessioEvo {
   /// El que l'EVO diu que té.
   final EstatEvo estat;
 
+  /// L'escena que es veu, o l'última que s'ha vist si el cicle està en marxa.
+  final int escena;
+
   /// El que l'usuari està movent i l'EVO encara no ha confirmat.
   final Map<IdEstat, CanviValors> pendents;
+  final Map<IdEstat, Transicio> transicionsPendents;
 
   /// El canvi que s'està fent (vegeu [ControlSessio.fesFeina]), per dir-ho.
   final String? feina;
@@ -60,18 +66,25 @@ class SessioEvo {
     return v == null || canvi == null ? v : v.amb(canvi);
   }
 
+  Transicio? transicio(IdEstat id) =>
+      transicionsPendents[id] ?? estat.transicions[id];
+
   SessioEvo amb({
     FaseSessio? fase,
     double? progres,
     EstatEvo? estat,
+    int? escena,
     Map<IdEstat, CanviValors>? pendents,
+    Map<IdEstat, Transicio>? transicionsPendents,
     String? Function()? feina,
   }) => SessioEvo(
     fase: fase ?? this.fase,
     progres: progres ?? this.progres,
     error: error,
     estat: estat ?? this.estat,
+    escena: escena ?? this.escena,
     pendents: pendents ?? this.pendents,
+    transicionsPendents: transicionsPendents ?? this.transicionsPendents,
     feina: feina == null ? this.feina : feina(),
   );
 }
@@ -91,6 +104,7 @@ class ControlSessio extends Notifier<SessioEvo> {
   late ClientEvo _client;
   late ConnexioRapida _rapida;
   late UltimValor<IdEstat, CanviValors> _lliscants;
+  late UltimValor<IdEstat, Transicio> _transicions;
 
   /// Una lectura nova, o un tall, fa que la que hi havia ja no compti.
   int _lectura = 0;
@@ -107,11 +121,16 @@ class ControlSessio extends Notifier<SessioEvo> {
       envia: _enviaValors,
       ajunta: (vell, nou) => {...vell, ...nou},
     );
+    _transicions = UltimValor(envia: _enviaTransicio, ajunta: (_, nou) => nou);
     ref.listen(bluetoothConnectionServiceProvider, (abans, ara) {
       if (abans?.status == BluetoothConnectionStatus.connected &&
           ara.status != BluetoothConnectionStatus.connected) {
         _lectura++;
-        state = SessioEvo(fase: FaseSessio.tallada, estat: state.estat);
+        state = SessioEvo(
+          fase: FaseSessio.tallada,
+          estat: state.estat,
+          escena: state.escena,
+        );
         _cua.talla();
       }
     });
@@ -120,10 +139,11 @@ class ControlSessio extends Notifier<SessioEvo> {
   }
 
   EstatEvo get estatEvo => state.estat;
+  int get escenaVista => state.escena;
 
   /// Llegeix el que té l'EVO. Es crida en entrar i en tornar a connectar, quan
-  /// ja s'ha comprovat el PIN. Acaba quan té els dispositius, els elements i la
-  /// primera escena; la resta es llegeix per darrere.
+  /// ja s'ha comprovat el PIN. Acaba quan té els dispositius, els elements i
+  /// l'escena que es veu; la resta es llegeix per darrere.
   Future<void> llegeixTot() async {
     final lectura = ++_lectura;
     _primeres.clear();
@@ -131,7 +151,7 @@ class ControlSessio extends Notifier<SessioEvo> {
     final deixaRapida = _rapida.demana();
     try {
       await _llegeixBase(lectura);
-      await _omple(lectura, nomes: 1);
+      await _omple(lectura, nomes: state.escena);
       if (lectura != _lectura) return;
       state = state.amb(fase: FaseSessio.aPunt);
       unawaited(_ompleResta(lectura));
@@ -152,6 +172,7 @@ class ControlSessio extends Notifier<SessioEvo> {
     final firmware = await _client.firmware();
     final pessebre = await _client.pessebre();
     final nombre = await _client.nombreEscenes();
+    final escena = await _client.escenaVista();
     final numeros = await _client.numerosDispositius();
     final dispositius = <DispositiuEvo>[];
     for (final (i, n) in numeros.indexed) {
@@ -162,6 +183,7 @@ class ControlSessio extends Notifier<SessioEvo> {
     }
     if (lectura != _lectura) return;
     state = state.amb(
+      escena: escena >= 1 && escena <= nombre.nombre ? escena : 1,
       estat: EstatEvo(
         firmware: firmware,
         pessebre: pessebre,
@@ -205,7 +227,9 @@ class ControlSessio extends Notifier<SessioEvo> {
       }
       if (lectura == _lectura && state.fase == FaseSessio.llegint) {
         final tots = state.estat.dispositius;
-        final fets = tots.where((d) => state.estat.dispositiuLlegit(d, 1));
+        final fets = tots.where(
+          (d) => state.estat.dispositiuLlegit(d, state.escena),
+        );
         state = state.amb(
           progres: tots.isEmpty ? 1 : .5 + fets.length / tots.length / 2,
         );
@@ -292,10 +316,35 @@ class ControlSessio extends Notifier<SessioEvo> {
     String text,
     int dispositiu,
     Future<void> Function(ClientEvo client) feina,
+  ) => _fesFeina(text, feina, () async {
+    final d = await _llegeixDispositiu(dispositiu);
+    return (SessioEvo s) => s.amb(estat: s.estat.ambDispositiu(dispositiu, d));
+  });
+
+  /// Com [fesFeina], però per canviar el nombre d'escenes i el que hi ha a
+  /// l'escena [tocada].
+  Future<void> fesFeinaEscenes(
+    String text,
+    int tocada,
+    Future<void> Function(ClientEvo client) feina,
+  ) => _fesFeina(text, feina, () async {
+    final nombre = (await _client.nombreEscenes()).nombre;
+    final vista = await _client.escenaVista();
+    final escena = vista >= 1 && vista <= nombre ? vista : 1;
+    llegeixPrimer(escena);
+    return (SessioEvo s) =>
+        s.amb(estat: s.estat.ambNombreEscenes(nombre, tocada), escena: escena);
+  });
+
+  /// [rellegeix] torna com queda l'estat amb el que ha llegit.
+  Future<void> _fesFeina(
+    String text,
+    Future<void> Function(ClientEvo client) feina,
+    Future<SessioEvo Function(SessioEvo)> Function() rellegeix,
   ) async {
     if (!state.potCanviar) throw const ConnexioTallada();
     state = state.amb(feina: () => text);
-    await _lliscants.acaba();
+    await acabaCanvis();
     if (state.fase != FaseSessio.aPunt) throw const ConnexioTallada();
     // La lectura per darrere continuarà en acabar.
     final lectura = ++_lectura;
@@ -308,12 +357,9 @@ class ControlSessio extends Notifier<SessioEvo> {
         error = e;
       }
       if (lectura != _lectura) throw const ConnexioTallada();
-      final d = await _llegeixDispositiu(dispositiu);
+      final posa = await rellegeix();
       if (lectura != _lectura) throw const ConnexioTallada();
-      state = state.amb(
-        estat: state.estat.ambDispositiu(dispositiu, d),
-        feina: () => null,
-      );
+      state = posa(state).amb(feina: () => null);
       unawaited(_ompleResta(lectura));
     } on ErrorComunicacio catch (e) {
       _haFallat(lectura, e);
@@ -350,6 +396,69 @@ class ControlSessio extends Notifier<SessioEvo> {
         ],
       ),
     );
+  }
+
+  // ---- Escenes ----
+
+  /// Espera que l'EVO tingui l'últim valor de tots els controls.
+  Future<void> acabaCanvis() async {
+    await _lliscants.acaba();
+    await _transicions.acaba();
+  }
+
+  /// Atura el cicle i ensenya l'escena al pessebre.
+  Future<void> mostraEscena(int escena) async {
+    if (!state.potCanviar) throw const ConnexioTallada();
+    await acabaCanvis();
+    await _client.mostraEscena(escena);
+    if (!ref.mounted || state.fase != FaseSessio.aPunt) return;
+    llegeixPrimer(escena);
+    state = state.amb(escena: escena);
+  }
+
+  /// Vegeu [ClientEvo.cicle].
+  Future<ModeCicle?> cicle() => _client.cicle();
+
+  Future<void> engegaCicle(ModeCicle mode) async {
+    await acabaCanvis();
+    await _client.engegaCicle(mode);
+  }
+
+  Future<void> posaNomEscena(int escena, String nom) async {
+    if (!state.potCanviar) throw const ConnexioTallada();
+    final vella = state.estat.escenes[escena];
+    if (vella == null) return;
+    final nova = await _client.posaEscena(vella.ambNom(nom));
+    if (!ref.mounted || !state.estat.escenes.containsKey(escena)) return;
+    state = state.amb(
+      estat: state.estat.amb(escenes: {...state.estat.escenes, escena: nova}),
+    );
+  }
+
+  /// Una escena que ara no es fa servir té alguna cosa per recuperar: un nom o
+  /// un llum encès.
+  Future<bool> teContingut(int escena) async {
+    if ((await _client.escena(escena)).nom.isNotEmpty) return true;
+    for (final d in state.estat.dispositius) {
+      if (state.estat.teProvaIEscenes) {
+        var desDe = 0;
+        do {
+          final tros = await _client.trosEscena(d, escena, desDe);
+          for (final MapEntry(key: id, value: (v, _))
+              in tros.elements.entries) {
+            final e = state.estat.element(id);
+            if (e != null && e.llum(v.finals(e)) > 0) return true;
+          }
+          desDe = tros.segueix;
+        } while (desDe != 0);
+      } else {
+        for (final e in d.elements) {
+          final v = await _client.valors(e, escena);
+          if (e.llum(v.finals(e)) > 0) return true;
+        }
+      }
+    }
+    return false;
   }
 
   /// Fa pampallugues perquè es vegi quin llum és. Torna quanta estona.
@@ -402,8 +511,26 @@ class ControlSessio extends Notifier<SessioEvo> {
     );
   }
 
+  /// Com [posaValors]: es pot cridar a cada moviment d'un control.
   Future<void> posaTransicio(IdEstat id, Transicio transicio) async {
     if (!state.potCanviar) throw const ConnexioTallada();
+    state = state.amb(
+      transicionsPendents: {...state.transicionsPendents, id: transicio},
+    );
+    final lectura = _lectura;
+    try {
+      await _transicions.posa(id, transicio);
+    } finally {
+      if (lectura == _lectura && state.transicionsPendents.containsKey(id)) {
+        state = state.amb(
+          transicionsPendents: {...state.transicionsPendents}..remove(id),
+        );
+      }
+    }
+  }
+
+  Future<void> _enviaTransicio(IdEstat id, Transicio transicio) async {
+    if (state.fase != FaseSessio.aPunt) throw const ConnexioTallada();
     final lectura = _lectura;
     final t = await _client.posaTransicio(id.element, id.escena, transicio);
     if (lectura != _lectura) return;

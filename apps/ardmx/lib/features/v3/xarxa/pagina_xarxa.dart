@@ -10,6 +10,8 @@ import '../dades/cataleg.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 import '../dades/xarxa.dart';
+import '../escenes/cicle_aturat.dart';
+import '../escenes/control_element.dart';
 import 'afegir.dart';
 import 'barra_canals.dart';
 import 'fitxa_dispositiu.dart';
@@ -30,14 +32,29 @@ class PaginaXarxa extends ConsumerWidget {
     final vista = ref.watch(vistaXarxaProvider);
     // Si el dispositiu ja no hi és (tret, o canviat des d'un altre lloc), es
     // torna a la llista; a la tauleta s'ensenya el primer.
-    final triat = vista is VistaDispositiu
-        ? estat.dispositiu(vista.numero)
-        : null;
+    final triat = switch (vista) {
+      VistaDispositiu(:final numero) => estat.dispositiu(numero),
+      VistaElement(:final id) => estat.dispositiu(id.dispositiu),
+      _ => null,
+    };
     final visible = triat ?? (junts ? estat.dispositius.firstOrNull : null);
 
     final detall = switch (vista) {
       VistaTriaAparell() => const TriaAparell(enrere: TextosV3.xarxa),
       VistaNou(:final model) => NouDispositiu(model, key: ValueKey(model.codi)),
+      VistaElement(:final id) when estat.element(id) != null => EntradaEscenes(
+        key: const Key('element'),
+        cancella: ref.read(vistaXarxaProvider.notifier).enrere,
+        child: PaginaElement(
+          id,
+          enrere: triat!.nomVisible,
+          onEnrere: () => _deixa(
+            context,
+            ref,
+            ref.read(vistaXarxaProvider.notifier).enrere,
+          ),
+        ),
+      ),
       _ when visible != null => FitxaDispositiu(
         visible,
         key: ValueKey(visible.numero),
@@ -58,7 +75,7 @@ class PaginaXarxa extends ConsumerWidget {
               children: [
                 SizedBox(
                   width: 330,
-                  child: _llista(ref, estat, visible, vista),
+                  child: _llista(context, ref, estat, visible, vista),
                 ),
                 Expanded(child: detall ?? const SizedBox()),
               ],
@@ -70,12 +87,27 @@ class PaginaXarxa extends ConsumerWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: MidesV3.ampladaMaxima),
-        child: detall ?? _llista(ref, estat, null, vista, capcalera),
+        child: detall ?? _llista(context, ref, estat, null, vista, capcalera),
       ),
     );
   }
 
+  /// Fa [despres], però si hi ha el control d'un llum obert primer ofereix de
+  /// tornar a engegar el cicle.
+  static Future<void> _deixa(
+    BuildContext context,
+    WidgetRef ref,
+    VoidCallback despres,
+  ) async {
+    if (ref.read(vistaXarxaProvider) is VistaElement &&
+        !await surtDEscenes(context, ref)) {
+      return;
+    }
+    if (context.mounted) despres();
+  }
+
   Widget _llista(
+    BuildContext context,
     WidgetRef ref,
     EstatEvo estat,
     DispositiuEvo? triat,
@@ -105,12 +137,22 @@ class PaginaXarxa extends ConsumerWidget {
                   vista is! VistaTriaAparell &&
                   vista is! VistaNou,
               fletxa: !junts,
-              onTap: () => control.obre(VistaDispositiu(d.numero)),
+              onTap: () => _deixa(
+                context,
+                ref,
+                () => control.obre(VistaDispositiu(d.numero)),
+              ),
             ),
           ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: ple ? null : () => control.obre(const VistaTriaAparell()),
+          onPressed: ple
+              ? null
+              : () => _deixa(
+                  context,
+                  ref,
+                  () => control.obre(const VistaTriaAparell()),
+                ),
           icon: const Icon(Icons.add),
           label: const Text(TextosV3.afegeixDispositiu),
         ),

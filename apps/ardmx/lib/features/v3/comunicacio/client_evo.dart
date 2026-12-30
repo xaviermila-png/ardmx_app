@@ -231,6 +231,54 @@ class ClientEvo {
   Future<void> mostraEscena(int numero) =>
       _cua.demana(85, '$numero', esLaMeva: (r) => r == '$numero');
 
+  /// Què fa el cicle, o null si ja està aturat. En pausa també compta.
+  Future<ModeCicle?> cicle() async => switch (await _numero(_vMode)) {
+    1 => ModeCicle.automatic,
+    2 => ModeCicle.polsador,
+    _ => await _numero(_vFase) > 0 ? ModeCicle.manual : null,
+  };
+
+  /// Torna a posar el cicle com estava abans de [mostraEscena].
+  Future<void> engegaCicle(ModeCicle mode) async {
+    switch (mode) {
+      case ModeCicle.automatic:
+        await _posaNumero(_vMode, 1);
+      case ModeCicle.polsador:
+        await _posaNumero(_vMode, 2);
+      case ModeCicle.manual:
+        // La pantalla del cicle de l'app v2: només s'hi pot engegar des d'allà.
+        await _posaNumero(_vPantalla, 1);
+        await _posaNumero(_vPausa, 0);
+        await _posaNumero(_vEngega, 1);
+    }
+  }
+
+  /// L'última escena que s'ha ensenyat.
+  Future<int> escenaVista() => _numero(_vEscena);
+
+  // ---- V00 a V59: números, com a la v2 ----
+  //
+  // V88 els substituirà al pas del cicle.
+
+  static const _vEscena = 9, _vFase = 10, _vMode = 11, _vEngega = 12;
+  static const _vPausa = 13, _vPantalla = 50;
+  static final _decimal = RegExp(r'^-?\d+\.\d+$');
+
+  Future<int> _numero(int index) async => double.parse(
+    await _cua.demana(index, '?', esLaMeva: _decimal.hasMatch),
+  ).round();
+
+  /// Escriure'n un no té resposta: es demana tot seguit, en el mateix enviament,
+  /// per saber que ha arribat.
+  Future<void> _posaNumero(int index, int valor) async {
+    final v = 'V${'$index'.padLeft(2, '0')}';
+    await _cua.demana(
+      index,
+      '$valor\$!$v=?',
+      esLaMeva: (r) => _decimal.hasMatch(r) && double.parse(r).round() == valor,
+    );
+  }
+
   // ---- V87: prova d'un element (firmware 3.1) ----
 
   /// Fa pampallugues i torna quanta estona. No es reintenta: si es perdés la

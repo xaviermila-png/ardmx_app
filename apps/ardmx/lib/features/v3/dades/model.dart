@@ -2,6 +2,8 @@
 /// classes no sap res de Bluetooth ni de pantalles.
 library;
 
+import 'dart:math';
+
 const maxDispositius = 32;
 const maxCanals = 510;
 
@@ -51,7 +53,41 @@ class ElementEvo {
   bool te(String tipus) => atributs.any((a) => a.tipus == tipus);
 
   /// Té R, G i B però cap canal d'intensitat: l'EVO la calcula ell.
-  bool get intensitatVirtual => te('R') && te('G') && te('B') && !te('I');
+  bool get intensitatVirtual => teRgb && !te('I');
+
+  bool get teRgb => te('R') && te('G') && te('B');
+
+  int posicio(String tipus) => atributs.indexWhere((a) => a.tipus == tipus);
+
+  /// La clau de [CanviValors] que fa més o menys llum: el canal d'intensitat
+  /// si en té, o la virtual. null si no té ni l'un ni l'altra.
+  int? get clauIntensitat => te('I')
+      ? posicio('I')
+      : intensitatVirtual
+      ? clauIntensitatVirtual
+      : null;
+
+  /// El canvi que el deixa sense llum. No toca el color si no cal.
+  CanviValors get apagat => {
+    if (clauIntensitat case final i?)
+      i: 0
+    else
+      for (final (i, a) in atributs.indexed)
+        if (a.esDeColor) i: 0,
+    for (final (i, a) in atributs.indexed)
+      if (a.tipus == 'E') i: 0,
+  };
+
+  /// La llum que fan uns valors finals, de 0 a 255.
+  int llum(List<int> finals) {
+    int? color, intensitat;
+    for (final (i, a) in atributs.indexed) {
+      if (a.tipus == 'I') intensitat = finals[i];
+      if (a.esDeColor) color = max(color ?? 0, finals[i]);
+    }
+    if (color == null) return intensitat ?? 0;
+    return intensitat == null ? color : color * intensitat ~/ 255;
+  }
 
   @override
   String toString() => '$nom ${atributs.join(' ')}';
@@ -109,6 +145,16 @@ class ValorsElement {
           ? (valors[i] * intensitat! + 127) ~/ 255
           : valors[i],
   ];
+
+  /// Tots, en forma de canvi: per copiar-los.
+  CanviValors get tots => {
+    for (final (i, v) in valors.indexed) i: v,
+    clauIntensitatVirtual: ?intensitat,
+  };
+
+  /// El d'una clau de [CanviValors].
+  int de(int clau) =>
+      clau == clauIntensitatVirtual ? intensitat! : valors[clau];
 
   ValorsElement amb(CanviValors canvi) => ValorsElement([
     for (final (i, v) in valors.indexed) canvi[i] ?? v,
@@ -185,6 +231,24 @@ class EscenaEvo {
   final int transicio;
 
   String get nomVisible => nom.isEmpty ? 'Escena $numero' : nom;
+
+  /// Amb el número, per triar-la: «2 Capvespre».
+  String get etiqueta => nom.isEmpty ? nomVisible : '$numero $nom';
+
+  EscenaEvo ambNom(String nom) =>
+      EscenaEvo(numero: numero, nom: nom, durada: durada, transicio: transicio);
+}
+
+/// Què engega el cicle, quan ensenyar una escena l'ha aturat.
+enum ModeCicle {
+  /// L'EVO el fa sempre, també en donar-li corrent.
+  automatic,
+
+  /// L'engega el polsador. Compta encara que ara estigui esperant.
+  polsador,
+
+  /// S'ha engegat des de l'app.
+  manual,
 }
 
 /// Número gran i petit del firmware: 3.1.0 és (3, 1).
@@ -252,7 +316,20 @@ class EstatEvo {
       ..removeWhere((id, _) => id.element.dispositiu == numero),
   );
 
+  /// Un altre nombre d'escenes. El que se sabia de [tocada], i de les que ja
+  /// no hi són, s'haurà de tornar a llegir.
+  EstatEvo ambNombreEscenes(int nombre, int tocada) {
+    bool val(int s) => s <= nombre && s != tocada;
+    return amb(
+      nombreEscenes: nombre,
+      escenes: {...escenes}..removeWhere((s, _) => !val(s)),
+      valors: {...valors}..removeWhere((id, _) => !val(id.escena)),
+      transicions: {...transicions}..removeWhere((id, _) => !val(id.escena)),
+    );
+  }
+
   EstatEvo amb({
+    int? nombreEscenes,
     List<DispositiuEvo>? dispositius,
     Map<int, EscenaEvo>? escenes,
     Map<IdEstat, ValorsElement>? valors,
@@ -265,7 +342,7 @@ class EstatEvo {
         : List.unmodifiable(
             [...dispositius]..sort((a, b) => a.adreca.compareTo(b.adreca)),
           ),
-    nombreEscenes: nombreEscenes,
+    nombreEscenes: nombreEscenes ?? this.nombreEscenes,
     maxEscenes: maxEscenes,
     escenes: escenes ?? this.escenes,
     valors: valors ?? this.valors,

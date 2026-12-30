@@ -180,7 +180,7 @@ class _NouDispositiuState extends ConsumerState<NouDispositiu> {
                 if (_esRgbw) ...[
                   const Text(TextosV3.quinMode, style: EstilsV3.etiqueta),
                   const SizedBox(height: 6),
-                  DuesOpcions(
+                  Opcions(
                     opcions: [
                       TextosV3.modeCanals(focusRgbw4.canals),
                       TextosV3.modeCanals(focusRgbw8.canals),

@@ -14,6 +14,9 @@ class ColorsV3 {
   static const vora = Color(0xFFDDD6EE);
   static const voraCamp = Color(0xFF85808F);
 
+  /// Un canal que no fa llum, o un valor que encara no s'ha llegit.
+  static const senseLlum = Color(0xFFE4E1EA);
+
   static const be = Color(0xFF1E6B35);
   static const mal = Color(0xFFA8321A);
 

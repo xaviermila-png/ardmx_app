@@ -305,6 +305,8 @@ void main() {
     await toca(tester, find.text('Llums de la cova'));
     await toca(tester, boto('Canvia'));
     posicio([1]);
+    expect(find.text('És l’adreça d’ara.'), findsOneWidget);
+    expect(find.textContaining('Lliure'), findsNothing);
     expect(find.text('A ON: només l’1. La resta, a OFF.'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '1'), '25');
     await espera(tester);

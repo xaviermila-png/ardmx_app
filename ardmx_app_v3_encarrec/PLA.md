@@ -46,6 +46,17 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - Dona el color i la intensitat desats, no el que surt pel DMX.
 - L'app s'obre quan té els dispositius, els elements i la primera escena; la resta es llegeix per darrere. Si s'obre una escena que encara no hi és, es llegeix primer.
 
+## Escenes (pas 3, fet; pendent de provar amb l'EVO)
+- **Dues entrades al mateix control** (`escenes/control_element.dart`): des d'Escenes i des del cercle de cada llum a la fitxa del dispositiu.
+- **Llista:** un cercle amb el color que surt i la intensitat de cada llum. La roda només tria el color; la foscor la posa la intensitat.
+- **Més opcions:** estrobo, canals sense determinar i els valors que surten pel DMX.
+- **Transició:** la franja fa servir els mateixos càlculs enters que el firmware (`dades/corbes.dart`), comparats amb 20.000 punts del firmware executat al PC (`test/v3/firmware/genera_corbes.py`).
+- **Afegir una escena:** copia l'anterior, comença en negre, o recupera la que es va treure (si l'EVO encara la guarda). L'escena s'omple abans d'afegir-la: si es talla a mitges, no s'ha afegit.
+- **Cicle sense V88:** l'estat es llegeix amb V10 i V11, i es torna a engegar amb V11 (automàtic o polsador) o V50, V13 i V12 (engegat des de l'app). Quan hi hagi `V88`, es pot simplificar.
+- V85 també desactiva el polsador: s'avisa igual, i en sortir s'ofereix tornar-lo a activar.
+- Si es tria «Deixa-ho parat», no es torna a preguntar fins a desconnectar.
+- La connexió ràpida es manté mentre es configura una escena, des de totes dues entrades.
+
 ## Lletra Poppins
 - Va dins de l'app (`assets/fonts/`, amb la llicència OFL) i la fan servir les pantalles v3 (`comu/tema.dart`).
 - Les pantalles One i EVO v2 no s'han tocat: es veuen com a l'app de la Store.

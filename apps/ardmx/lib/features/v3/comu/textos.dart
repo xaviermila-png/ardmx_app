@@ -6,6 +6,89 @@ class TextosV3 {
   static const xarxa = 'Xarxa';
   static const escenes = 'Escenes';
   static const cicle = 'Cicle';
+
+  // Escenes
+  static const esVeuAra = 'El pessebre ensenya aquesta escena ara mateix.';
+  static const totsElsLlums = 'Tots els llums';
+  static const capLlum =
+      'Encara no hi ha cap llum. Afegeix un dispositiu a la Xarxa.';
+  static const llegintEscena = 'Llegint…';
+  static String obreControl(String nom) =>
+      'Color, intensitat i transició de $nom';
+  static const canviaNomEscena = 'Canvia el nom de l’escena';
+  static const exempleEscena = 'Per exemple, Dia, Capvespre o Nit.';
+  static const afegeixEscena = 'Afegeix una escena';
+  static const comComenca = 'Com vols que comenci?';
+  static const copiaEscena = 'Copia l’escena anterior';
+  static const comencaNegre = 'Comença en negre';
+  static const recuperaEscena = 'Recupera la que hi havia';
+  static const recuperaDetall =
+      'L’EVO encara guarda una escena que es va treure. Si no la recuperes, '
+      'es perdrà.';
+  static const mesOpcionsEscena = 'Més opcions de les escenes';
+  static const treuUltimaEscena = 'Treu l’última escena';
+  static const treuLa = 'Treu-la';
+  static const treureEscenaDetall =
+      'Deixarà de sortir al cicle. L’EVO la guarda: la podràs recuperar quan '
+      'tornis a afegir una escena.';
+
+  // El cicle, en configurar una escena
+  static const hiHaCicle = 'El cicle està en marxa';
+  static const hiHaCicleDetall =
+      'Per configurar una escena s’ha d’aturar, i el pessebre es quedarà en '
+      'aquella escena. En sortir, el podràs tornar a engegar.';
+  static const hiHaPolsador = 'L’EVO espera el polsador';
+  static const hiHaPolsadorDetall =
+      'Mentre configuris les escenes, el polsador no engegarà el cicle. En '
+      'sortir, el podràs tornar a activar.';
+  static const continua = 'Continua';
+  static const tornaCicle = 'Vols tornar a engegar el cicle?';
+  static String tornaCicleDetall(String escena) =>
+      'S’ha aturat per configurar les escenes. Si no l’engegues, el pessebre '
+      'es quedarà a «$escena».';
+  static const tornaPolsador = 'Vols tornar a activar el polsador?';
+  static const tornaPolsadorDetall =
+      'S’ha desactivat per configurar les escenes. Si no l’actives, en '
+      'prémer-lo no passarà res.';
+  static const deixaParat = 'Deixa-ho parat';
+  static const engegaCicle = 'Engega’l';
+  static const activaPolsador = 'Activa’l';
+  static const cicleQuedaAturat =
+      'El cicle estava aturat per configurar les escenes. Si l’EVO no s’ha '
+      'apagat, continua aturat: torna a connectar per engegar-lo.';
+
+  // El control d'un llum
+  static const unSolLlum = 'Un sol llum';
+  static const roda = 'Roda de color. També pots triar un dels colors de sota.';
+  static const intensitat = 'Intensitat';
+  static const apagat =
+      'Està apagat. Apuja la intensitat per veure’n el color.';
+  static String nomAtribut(String tipus, int canal) => switch (tipus) {
+    'I' => 'Intensitat',
+    'R' => 'Vermell',
+    'G' => 'Verd',
+    'B' => 'Blau',
+    'W' => 'Blanc',
+    'E' => 'Estroboscopi',
+    _ => 'Canal $canal, no determinat',
+  };
+  static String surtDmx(List<String> valors) =>
+      'Al DMX surt: ${valors.join(', ')}.';
+  static String capA(String escena) => 'Cap a $escena';
+  static String dura(String t) => 'dura $t';
+  static String als(String t) => 'als $t';
+  static const franja = 'Com canvia el llum durant la transició';
+  static const lineal = 'Lineal';
+  static const inSuau = 'In suau';
+  static const outSuau = 'Out suau';
+  static const salt = 'Salt';
+  static const comenca = 'Comença';
+  static const acaba = 'Acaba';
+  static const deCop = 'Canvia de cop';
+  static const noCanvia =
+      'No canvia: a les dues escenes està igual, i no li cal cap transició.';
+  static const unaSolaEscena =
+      'Amb una sola escena no hi ha cap transició. Afegeix-ne una altra.';
   static const encaraNo =
       'Aquesta part encara no és feta. Arribarà en els passos següents.';
 
@@ -19,6 +102,8 @@ class TextosV3 {
   static const tallada =
       'S’ha tallat la connexió amb l’EVO. No es pot canviar res fins que '
       'torni.';
+  static const talladaComprova =
+      'Comprova que l’EVO té corrent i que ets a prop.';
   static const tornaAConnectar = 'Torna a connectar';
   static const connectant = 'Connectant…';
   static const tornaAProvar = 'Torna-ho a provar';
@@ -67,6 +152,7 @@ class TextosV3 {
       'Ha de ser un número de l’1 al $maxim.';
   static String adrecaLliure(int a, int b) =>
       'Lliure. Ocuparà ${a == b ? 'el canal $a' : 'els canals $a a $b'}.';
+  static const adrecaActual = 'És l’adreça d’ara.';
   static String adrecaTrepitja(String nom, int a, int b) =>
       'Trepitja «$nom», que ocupa ${a == b ? 'el canal $a' : 'els canals $a a $b'}.';
   static String capLloc(int n) => 'No queden $n canals lliures seguits.';
@@ -77,10 +163,11 @@ class TextosV3 {
 
   // Un dispositiu
   static const queHiHa = 'Què hi ha connectat';
-  static const posaNoms = 'Posa un nom a cada llum.';
+  static const posaNoms =
+      'Toca el cercle d’un llum per canviar-ne el color i la intensitat.';
   static const posaNomsIProva =
-      'Posa un nom a cada llum. Amb «Prova» fa pampallugues uns segons, i '
-      'així saps quin és.';
+      'Toca el cercle d’un llum per canviar-ne el color i la intensitat. Amb '
+      '«Prova» fa pampallugues uns segons, i així saps quin és.';
   static const canviaNom = 'Canvia el nom';
   static const treu = 'Treu el dispositiu';
   static const treuLo = 'Treu-lo';
@@ -92,7 +179,7 @@ class TextosV3 {
   static const prova = 'Prova';
   static const provant = 'Provant…';
   static const triaColor =
-      'Encara no fa llum: li falta un color, que es tria a Escenes.';
+      'Encara no fa llum: li falta un color. Toca el cercle per triar-lo.';
   static const senseElements = 'Aquest dispositiu no té cap llum.';
 
   // Sortides del descodificador
@@ -126,4 +213,6 @@ class TextosV3 {
   static const traient = 'Traient el dispositiu…';
   static const separant = 'Separant…';
   static const ajuntant = 'Ajuntant…';
+  static const afegintEscena = 'Afegint l’escena…';
+  static const traientEscena = 'Traient l’escena…';
 }

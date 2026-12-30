@@ -13,7 +13,10 @@ import 'comu/estils.dart';
 import 'comu/mides.dart';
 import 'comu/peces.dart';
 import 'comu/textos.dart';
+import 'dades/model.dart';
 import 'dades/sessio.dart';
+import 'escenes/cicle_aturat.dart';
+import 'escenes/pagina_escenes.dart';
 import 'xarxa/pagina_xarxa.dart';
 import 'xarxa/vista.dart';
 
@@ -92,14 +95,37 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     await servei.disconnect();
   }
 
+  /// Des del menú: si s'ha aturat el cicle, ho recorda abans.
+  Future<void> _desconnecta() async {
+    if (!await surtDEscenes(context, ref, desconnecta: true)) return;
+    if (!mounted) return;
+    await ref.read(sessioEvoProvider.notifier).acabaCanvis();
+    if (mounted) await _surt();
+  }
+
   Future<void> _enrere() async {
     final sessio = ref.read(sessioEvoProvider);
     if (sessio.feina != null) return;
     if (sessio.fase == FaseSessio.aPunt) {
       if (_seccio == 0) {
-        if (ref.read(vistaXarxaProvider.notifier).enrere()) return;
+        final vista = ref.read(vistaXarxaProvider.notifier);
+        if (ref.read(vistaXarxaProvider) is VistaElement &&
+            !await surtDEscenes(context, ref)) {
+          return;
+        }
+        if (!mounted || vista.enrere()) return;
+      } else if (_seccio == 1 &&
+          !llistaIDetallJunts(MediaQuery.sizeOf(context)) &&
+          ref.read(elementObertProvider) != null) {
+        ref.read(elementObertProvider.notifier).obre(null);
+        return;
       } else {
-        setState(() => _seccio = 0);
+        await _triaSeccio(0);
+        return;
+      }
+      // Si s'ha de parlar del cicle, aquella pregunta ja permet quedar-se.
+      if (ref.read(cicleAturatProvider) != null) {
+        await _desconnecta();
         return;
       }
       if (!await confirma(
@@ -124,6 +150,9 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     });
     final sessio = ref.watch(sessioEvoProvider);
     final vista = ref.watch(vistaXarxaProvider);
+    // S'ha de recordar encara que es canviï de secció o es talli la connexió.
+    ref.watch(cicleAturatProvider);
+    ref.watch(elementObertProvider);
     final aPunt = sessio.fase == FaseSessio.aPunt;
     final junts = llistaIDetallJunts(MediaQuery.sizeOf(context));
     final cos = SafeArea(
@@ -192,7 +221,20 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     );
   }
 
-  void _triaSeccio(int i) => setState(() => _seccio = i);
+  Future<void> _triaSeccio(int i) async {
+    if (i == _seccio) return;
+    final alControl =
+        _seccio == 0 && ref.read(vistaXarxaProvider) is VistaElement;
+    if (i != 1 &&
+        (_seccio == 1 || alControl) &&
+        !await surtDEscenes(context, ref)) {
+      return;
+    }
+    if (!mounted) return;
+    if (alControl) ref.read(vistaXarxaProvider.notifier).enrere();
+    ref.read(elementObertProvider.notifier).obre(null);
+    setState(() => _seccio = i);
+  }
 
   Widget _feina(String text) => Material(
     color: ColorsV3.moratFons,
@@ -232,7 +274,7 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
                 child: const Text(TextosV3.tornaALlegir),
               ),
               PopupMenuItem(
-                onTap: _surt,
+                onTap: _desconnecta,
                 child: const Text(TextosV3.desconnecta),
               ),
             ],
@@ -262,6 +304,13 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       ],
     );
     if (_seccio == 0) return PaginaXarxa(junts: junts, capcalera: capcalera);
+    if (_seccio == 1) {
+      return EntradaEscenes(
+        key: const Key('escenes'),
+        cancella: () => setState(() => _seccio = 0),
+        child: PaginaEscenes(junts: junts, capcalera: capcalera),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24),
       children: [
@@ -295,6 +344,13 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
             ],
             FaseSessio.tallada => [
               const Text(TextosV3.tallada, style: EstilsV3.subtitol),
+              const SizedBox(height: 12),
+              const Text(TextosV3.talladaComprova, style: EstilsV3.text),
+              if (ref.read(cicleAturatProvider)?.mode
+                  case ModeCicle.automatic || ModeCicle.manual) ...[
+                const SizedBox(height: 12),
+                const Text(TextosV3.cicleQuedaAturat, style: EstilsV3.text),
+              ],
               if (_avis != null) ...[
                 const SizedBox(height: 12),
                 Text(

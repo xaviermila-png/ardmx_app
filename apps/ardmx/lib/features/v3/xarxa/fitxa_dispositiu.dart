@@ -13,8 +13,9 @@ import '../dades/feines_xarxa.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 import '../dades/xarxa.dart';
+import '../escenes/llum.dart';
+import '../escenes/peces_escenes.dart';
 import 'camp_adreca.dart';
-import 'icones.dart';
 import 'vista.dart';
 
 /// Quin element fa pampallugues ara mateix.
@@ -421,7 +422,7 @@ class _TargetaSortida extends ConsumerWidget {
           if (forma == FormaSortida.altra)
             const Text(TextosV3.altraForma, style: EstilsV3.petit)
           else
-            DuesOpcions(
+            Opcions(
               opcions: const [TextosV3.tiraRgb, TextosV3.tresLlums],
               triada: switch (forma) {
                 FormaSortida.tira => 0,
@@ -456,11 +457,18 @@ class _FilaElement extends ConsumerWidget {
     final teLlum = e.atributs.any((a) => a.tipus == 'I' || a.esDeColor);
     final provant = ref.watch(provantProvider) == e.id;
     final feines = ref.watch(feinesXarxaProvider);
-    final estat = ref.watch(sessioEvoProvider).estat;
+    final sessio = ref.watch(sessioEvoProvider);
+    final estat = sessio.estat;
+    final valors = sessio.valors((element: e.id, escena: sessio.escena));
     return Row(
-      spacing: 10,
+      spacing: 8,
       children: [
-        ExcludeSemantics(child: color ? const IconaRgb() : iconaLlum),
+        CercleLlum(
+          color: valors == null ? null : colorQueSurt(e, valors.finals(e)),
+          nom: e.nomVisible,
+          onTap: () =>
+              ref.read(vistaXarxaProvider.notifier).obre(VistaElement(e.id)),
+        ),
         Expanded(
           child: CampNom(
             valor: e.nom,

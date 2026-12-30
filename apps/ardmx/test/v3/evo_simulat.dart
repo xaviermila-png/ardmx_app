@@ -164,8 +164,38 @@ class EvoSimulat implements EnllacEvo {
     final v = int.parse(m[1]!);
     final x = m[2]!;
     if (pin.isNotEmpty && !autenticat && ![64, 73, 75].contains(v)) return null;
+    if (v < 60) return _numero(v, x);
     final r = _respon(v, x);
     return r == null ? null : '!V${v.toString().padLeft(2, '0')}=$r\$';
+  }
+
+  /// V11: 1 automàtic, 2 polsador, 7 des de l'app. V10: la fase del cicle, o 0.
+  int mode = 7, fase = 0;
+  final _v = <int, double>{};
+
+  String? _numero(int v, String x) {
+    if (x == '?') {
+      final n = switch (v) {
+        9 => escenaVista,
+        10 => fase,
+        11 => mode,
+        _ => _v[v] ?? 0,
+      };
+      return '!V${v.toString().padLeft(2, '0')}=${n.toStringAsFixed(2)}\$';
+    }
+    _v[v] = double.tryParse(x) ?? 0;
+    if (v == 11 && _v[v] != mode) {
+      _atura();
+      mode = _v[v]!.round();
+      if (mode == 1) fase = 1;
+    }
+    if (mode == 7 && _v[50] == 1) fase = _v[12] == 1 ? 1 : 0;
+    return null;
+  }
+
+  void _atura() {
+    fase = 0;
+    _v[12] = _v[13] = 0;
   }
 
   String? _respon(int v, String x) {
@@ -200,6 +230,8 @@ class EvoSimulat implements EnllacEvo {
         final e = _enter(x);
         if (e < 1 || e > _escenes) return 'ERROR|escena';
         escenaVista = e;
+        mode = 7;
+        _atura();
         return '$e';
       case 87 when _te31:
         return _v87(x, c);
@@ -581,6 +613,10 @@ class EvoSimulat implements EnllacEvo {
         if (nombre < 1 || nombre > 8) return 'ERROR|nombre';
         if (nombre != _escenes && _massaLlarg(_cicle(nombre))) {
           return 'ERROR|cicle';
+        }
+        if (nombre != _escenes) {
+          _atura();
+          escenaVista = 1;
         }
         _escenes = nombre;
       }

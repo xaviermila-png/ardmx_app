@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dades/cataleg.dart';
+import '../dades/model.dart';
 
 /// Què ensenya la Xarxa. En una tauleta, la llista hi és sempre i això és el
 /// que va al costat; en un mòbil, ocupa tota la pantalla.
@@ -15,6 +16,12 @@ class VistaLlista extends VistaXarxa {
 class VistaDispositiu extends VistaXarxa {
   const VistaDispositiu(this.numero);
   final int numero;
+}
+
+/// El color, la intensitat i la transició d'un llum del dispositiu.
+class VistaElement extends VistaXarxa {
+  const VistaElement(this.id);
+  final IdElement id;
 }
 
 class VistaTriaAparell extends VistaXarxa {
@@ -38,7 +45,11 @@ class ControlVista extends Notifier<VistaXarxa> {
   /// false si ja era a la llista.
   bool enrere() {
     if (state is VistaLlista) return false;
-    state = state is VistaNou ? const VistaTriaAparell() : const VistaLlista();
+    state = switch (state) {
+      VistaNou() => const VistaTriaAparell(),
+      VistaElement(:final id) => VistaDispositiu(id.dispositiu),
+      _ => const VistaLlista(),
+    };
     return true;
   }
 }

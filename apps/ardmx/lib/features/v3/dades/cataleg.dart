@@ -96,6 +96,10 @@ const focusRgb3 = ModelAparell(
 
 const cataleg = [descodificador12, focusRgbw4, focusRgbw8, focusRgb3];
 
+extension NomElement on ElementEvo {
+  String get nomVisible => nom.isEmpty ? 'Llum ${id.element}' : nom;
+}
+
 extension ModelDelDispositiu on DispositiuEvo {
   /// null si l'app no coneix l'aparell, o si a l'EVO té una altra mida.
   ModelAparell? get aparell =>

@@ -22,6 +22,9 @@ import 'interruptors_dip.dart';
   if (adreca == null || adreca < 1 || adreca > maxim) {
     return (be: false, text: TextosV3.adrecaRang(maxim));
   }
+  if (excepte != null && estat.dispositiu(excepte)?.adreca == adreca) {
+    return (be: true, text: TextosV3.adrecaActual);
+  }
   final d = estat.trepitjat(adreca, canals, excepte: excepte);
   return d == null
       ? (be: true, text: TextosV3.adrecaLliure(adreca, adreca + canals - 1))
@@ -128,7 +131,11 @@ class _CampAdrecaState extends State<CampAdreca> {
           child: Text(
             e.text,
             style: EstilsV3.text.copyWith(
-              color: e.be ? ColorsV3.be : ColorsV3.mal,
+              color: e.text == TextosV3.adrecaActual
+                  ? ColorsV3.textFluix
+                  : e.be
+                  ? ColorsV3.be
+                  : ColorsV3.mal,
             ),
           ),
         ),
