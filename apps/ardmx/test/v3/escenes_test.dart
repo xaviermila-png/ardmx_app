@@ -122,6 +122,7 @@ void main() {
     await toca(tester, find.text('Escenes'));
     await toca(tester, cercle('Entrada'));
     expect(find.text('Tira RGB'), findsOneWidget);
+    expect(find.text('canals DMX 4 a 6'), findsOneWidget);
     // A dalt de tot, el vermell pur. La intensitat no canvia.
     final roda = tester.getRect(find.byKey(const Key('roda')));
     await tester.tapAt(roda.topCenter + const Offset(0, .5));
@@ -147,6 +148,8 @@ void main() {
 
     await toca(tester, cercle('Focus'));
     expect(find.text('Focus RGBW'), findsOneWidget);
+    // El dispositiu comença al 13.
+    expect(find.text('canals DMX 13 a 20'), findsOneWidget);
     await mou(tester, lliscant('Blanc'), 100);
     await toca(tester, find.text('Més opcions').last);
     // Dues X: cadascuna ha d'anar al seu canal.
