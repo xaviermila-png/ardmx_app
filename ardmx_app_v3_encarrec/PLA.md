@@ -31,10 +31,14 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - Amb un firmware anterior al 3.1.0, l'app amaga «Prova».
 - **No s'ha de fer servir en relés, motors ni màquines de fum.** Quan s'afegeixin a l'app, caldrà pensar una altra «Prova».
 
-## `V88`: cicle (pas 4)
-- `V88=?`: estat, fase, temps de la fase i del cicle en dècimes, i què fa en acabar.
-- `V88=1`, `2` i `0`: engega, pausa i atura.
-- `V88=final|1` torna a començar i `V88=final|2` espera el polsador. Ho desa sense engegar ni aturar res.
+## `V88`: què fa el pessebre i cicle (firmware 3.2.0, fet; pendent de placa)
+- `V88=?`: `estat|fase|temps_fase|temps_cicle|total|final|escena_fixa|configurant`, temps en dècimes.
+  Estat: 0 aturat, 1 engegat, 2 en pausa, 3 esperant el polsador. Final: 1 automàtic, 2 polsador, 3 escena fixa, 0 no triat.
+- `V88=final|1`, `final|2` i `final|3|escena`: trien i desen què fa. És el que fa en tornar el corrent. L'escena fixa atura el cicle i s'ensenya; els altres dos no engeguen ni aturen res.
+- `V88=1`, `2` i `0`: engega, pausa i atura. Amb una escena fixa és una prova, i en aturar hi torna.
+- `V88=desat`: surt de configurar (V85) i fa el que hi ha desat. L'EVO ho fa sol si passen 5 minuts sense connexió.
+- Amb una sola escena, engegar o triar un cicle dona `ERROR|escenes`.
+- **Pantalla d'entrada «Pessebre»:** s'hi tria què fa, entre les tres opcions. Substitueix «Quan s'acaba» del disseny del Cicle. Falta definir-la.
 
 ## Velocitat de la connexió
 - Mesurat al Note10+ el 28/12/2026: 2 dispositius, 10 elements i 2 escenes, 61 missatges, 6,1 s. Android parla amb l'EVO cada 49 ms i cada missatge gasta dos torns.
@@ -46,7 +50,7 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - Dona el color i la intensitat desats, no el que surt pel DMX.
 - L'app s'obre quan té els dispositius, els elements i la primera escena; la resta es llegeix per darrere. Si s'obre una escena que encara no hi és, es llegeix primer.
 
-## Escenes (pas 3, fet; pendent de provar amb l'EVO)
+## Escenes (pas 3, fet i provat amb l'EVO el 30/12/2026)
 - **Dues entrades al mateix control** (`escenes/control_element.dart`): des d'Escenes i des del cercle de cada llum a la fitxa del dispositiu.
 - **Llista:** un cercle amb el color que surt i la intensitat de cada llum. La roda només tria el color; la foscor la posa la intensitat.
 - **Més opcions:** estrobo, canals sense determinar i els valors que surten pel DMX.
