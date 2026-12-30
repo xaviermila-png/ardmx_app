@@ -132,7 +132,23 @@ class FitxaDispositiu extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(d.nomVisible, style: EstilsV3.titol),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: InkWell(
+                onTap: () => _canviaNom(context, ref),
+                child: Text(d.nomVisible, style: EstilsV3.titol),
+              ),
+            ),
+            IconButton(
+              onPressed: () => _canviaNom(context, ref),
+              tooltip: TextosV3.canviaNom,
+              color: ColorsV3.morat,
+              icon: const Icon(Icons.edit_outlined, size: 22),
+            ),
+          ],
+        ),
         Text(d.tipus, style: EstilsV3.textFluix),
       ],
     );

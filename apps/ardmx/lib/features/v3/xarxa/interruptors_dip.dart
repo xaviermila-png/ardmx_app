@@ -11,7 +11,8 @@ List<int> dipsAOn(int adreca) => [
     if (adreca & (1 << i) != 0) i + 1,
 ];
 
-/// Com han d'estar els interruptors de l'aparell per a una adreça.
+/// Com han d'estar els interruptors de l'aparell per a una adreça. Com a la
+/// majoria de DIP, OFF és a dalt i ON a baix.
 class InterruptorsDip extends StatelessWidget {
   const InterruptorsDip(this.adreca, {super.key});
 
@@ -33,22 +34,28 @@ class InterruptorsDip extends StatelessWidget {
             child: MediaQuery.withNoTextScaling(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 380),
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+                padding: const EdgeInsets.fromLTRB(10, 10, 6, 6),
                 decoration: BoxDecoration(
-                  color: ColorsV3.moratFosc,
+                  color: ColorsV3.dip,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    const Text('ON', style: _lletra),
-                    Row(
-                      children: [
-                        for (var n = 1; n <= 9; n++)
-                          Expanded(child: _Interruptor(n, on.contains(n))),
-                      ],
+                    const SizedBox(
+                      height: _alcada,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('OFF', style: _lletra),
+                          Text('ON', style: _lletra),
+                        ],
+                      ),
                     ),
+                    for (var n = 1; n <= 9; n++)
+                      Expanded(child: _Interruptor(n, on.contains(n))),
                   ],
                 ),
               ),
@@ -61,6 +68,8 @@ class InterruptorsDip extends StatelessWidget {
     );
   }
 }
+
+const _alcada = 46.0;
 
 const _lletra = TextStyle(
   fontSize: 12,
@@ -82,17 +91,17 @@ class _Interruptor extends StatelessWidget {
       Container(
         key: Key('dip$numero-${on ? 'on' : 'off'}'),
         width: 20,
-        height: 46,
+        height: _alcada,
         padding: const EdgeInsets.all(2),
-        alignment: on ? Alignment.topCenter : Alignment.bottomCenter,
+        alignment: on ? Alignment.bottomCenter : Alignment.topCenter,
         decoration: BoxDecoration(
-          color: on ? ColorsV3.moratClar : Colors.black38,
+          color: Colors.black45,
           borderRadius: BorderRadius.circular(4),
         ),
         child: Container(
           height: 20,
           decoration: BoxDecoration(
-            color: on ? Colors.white : Colors.white60,
+            color: on ? Colors.white : Colors.white54,
             borderRadius: BorderRadius.circular(3),
           ),
         ),

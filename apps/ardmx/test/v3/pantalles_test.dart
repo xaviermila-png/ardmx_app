@@ -265,8 +265,7 @@ void main() {
       evo.respon('V80=2'),
       r'!V80=2|15|4|focus-generic-rgbw-4|Focus de la dreta$',
     );
-    await toca(tester, find.byTooltip('Més opcions'));
-    await toca(tester, find.text('Canvia el nom'));
+    await toca(tester, find.byTooltip('Canvia el nom'));
     await tester.enterText(
       find.widgetWithText(TextField, 'Focus de la dreta'),
       'Lluna',

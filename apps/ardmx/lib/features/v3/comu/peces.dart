@@ -233,6 +233,14 @@ class _CampNomState extends State<CampNom> {
       controller: _text,
       focusNode: _focus,
       style: EstilsV3.camp,
+      // El llapis diu que el nom es pot canviar; tocar-lo obre el teclat.
+      decoration: const InputDecoration(
+        suffixIcon: Padding(
+          padding: EdgeInsets.only(left: 2, right: 8),
+          child: Icon(Icons.edit_outlined, size: 18, color: ColorsV3.morat),
+        ),
+        suffixIconConstraints: BoxConstraints(),
+      ),
       textCapitalization: TextCapitalization.sentences,
       textInputAction: TextInputAction.done,
       inputFormatters: [LimitBytes(widget.maxBytes)],

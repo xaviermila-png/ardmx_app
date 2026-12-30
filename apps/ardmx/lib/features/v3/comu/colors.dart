@@ -17,6 +17,9 @@ class ColorsV3 {
   static const be = Color(0xFF1E6B35);
   static const mal = Color(0xFFA8321A);
 
+  /// El vermell dels interruptors DIP de debò.
+  static const dip = Color(0xFFC62828);
+
   /// Un per dispositiu, per ordre d'adreça; després es repeteixen.
   static const dispositius = [morat, moratClar, moratFosc];
 
