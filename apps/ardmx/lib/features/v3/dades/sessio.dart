@@ -509,7 +509,12 @@ class ControlSessio extends Notifier<SessioEvo> {
   Future<void> triaQueFa(QueHaDeFer que, [int escena = 0]) async {
     final c = await _cicle(() => _client.tria(que, escena), canvia: true);
     // Triar un cicle no l'engega ni acaba de configurar.
-    if (que == QueHaDeFer.automatic || c.configurant > 0) await fesElDesat();
+    if (que == QueHaDeFer.automatic || c.configurant > 0) {
+      await fesElDesat();
+    } else if (que == QueHaDeFer.polsador && c.girant) {
+      // L'EVO acabaria la volta: que s'aturi i esperi el polsador.
+      await atura();
+    }
   }
 
   Future<EstatCicle> _cicle(

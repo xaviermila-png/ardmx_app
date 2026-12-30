@@ -59,7 +59,7 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 
 ## Navegació com la de la Store (pas 1 de `navegacio_store/`, fet; pendent de provar amb l'EVO)
 Substitueix la secció Pessebre, el menú de quatre seccions i els avisos en entrar i sortir d'Escenes.
-- **Menú Principal** (`menu/`): és el que s'obre. Mirar-lo no canvia res. El botó marcat surt del que diu `V88=?`. «Automàtic» també engega el cicle (`V88=final|1` i `V88=desat`); «Manual» amb el cicle en marxa deixa acabar la volta.
+- **Menú Principal** (`menu/`): és el que s'obre. Mirar-lo no canvia res. El botó marcat surt del que diu `V88=?`. «Automàtic» també engega el cicle (`V88=final|1` i `V88=desat`); «Manual», una escena i Configuració l'aturen; Manual es queda esperant el polsador (`V88=final|2` i `V88=0`).
 - **Configuració** (`configuracio/`): en entrar envia `V85` amb l'escena que es veu, i en tornar al menú, `V88=desat`. Moure's per dins no surt de configurar.
 - **En connectar**, si l'EVO ja configurava, s'obre Configuració.
 - **Cicle:** engegar-lo deixa de configurar; en aturar-lo, en acabar la volta o en sortir de la pantalla es torna a enviar `V85`.

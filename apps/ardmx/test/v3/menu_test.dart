@@ -115,17 +115,15 @@ void main() {
       expect(find.text('De Dia a Capvespre'), findsOneWidget);
 
       await toca(tester, boto('Manual'));
-      expect((evo.desat, evo.fase), (2, 2), reason: 'acaba la volta que feia');
+      expect((evo.desat, evo.fase), (2, 0), reason: 'el cicle s’atura');
+      expect(v88(evo), startsWith('3|'));
       expect(triat(tester, 'Automàtic'), isFalse);
       expect(triat(tester, 'Manual'), isTrue);
-      expect(find.byType(BarraCicle), findsOneWidget);
-      evo.respon('V88=0');
-      await espera(tester);
-      await espera(tester);
       expect(find.byType(BarraCicle), findsNothing);
       expect(find.text(TextosV3.esperaAlgu), findsOneWidget);
       await toca(tester, find.text('Engega ara'));
       expect((evo.desat, evo.fase), (2, 1));
+      expect(find.byType(BarraCicle), findsOneWidget);
 
       await toca(tester, boto('3'));
       expect((evo.desat, evo.fase), (5, 0));
