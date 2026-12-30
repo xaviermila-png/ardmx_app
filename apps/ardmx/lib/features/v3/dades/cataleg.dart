@@ -10,6 +10,7 @@ class ModelAparell {
     required this.canals,
     required this.elements,
     this.perSortides = false,
+    this.ambDip = false,
     this.valorsInicials,
   });
 
@@ -24,6 +25,9 @@ class ModelAparell {
 
   /// Sortides de 3 canals que poden ser una tira RGB o 3 llums.
   final bool perSortides;
+
+  /// L'adreça es posa amb interruptors DIP, i l'app els dibuixa.
+  final bool ambDip;
 
   /// Valors de tots els canals que cal posar a totes les escenes en afegir-lo.
   final List<int>? valorsInicials;
@@ -48,6 +52,7 @@ const descodificador12 = ModelAparell(
     [Atribut('R', 10), Atribut('G', 11), Atribut('B', 12)],
   ],
   perSortides: true,
+  ambDip: true,
 );
 
 const focusRgbw4 = ModelAparell(

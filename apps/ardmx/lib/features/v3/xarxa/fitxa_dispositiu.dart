@@ -320,6 +320,7 @@ class _DialegAdrecaState extends State<_DialegAdreca> {
         canals: d.canals,
         excepte: d.numero,
         valor: _adreca,
+        ambDip: d.aparell?.ambDip ?? false,
         onCanvi: (a) => setState(() => _adreca = a),
       ),
       actions: [

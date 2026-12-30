@@ -133,6 +133,10 @@ void main() {
       await tester.drag(find.byType(ListView).last, const Offset(0, 900));
       await espera(tester);
       await toca(find.text('Canvia'));
+      await tester.enterText(find.widgetWithText(TextField, '1'), '29');
+      await tester.pump();
+      FocusManager.instance.primaryFocus?.unfocus();
+      await espera(tester);
       await captura(tester, '${aparell}_10_canvia_adreca');
       await toca(find.text('Cancel·la'));
       await tester.drag(find.byType(ListView).last, const Offset(0, 900));

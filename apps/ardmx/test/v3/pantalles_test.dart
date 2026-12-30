@@ -2,6 +2,7 @@ import 'package:ardmx/features/splash/splash_screen.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
 import 'package:ardmx/features/v3/dades/sessio.dart';
 import 'package:ardmx/features/v3/pagina_v3.dart';
+import 'package:ardmx/features/v3/xarxa/interruptors_dip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -280,6 +281,48 @@ void main() {
     expect(find.text('12 de 510'), findsOneWidget);
   });
 
+  test('interruptors DIP: sumen l’adreça', () {
+    expect(dipsAOn(1), [1]);
+    expect(dipsAOn(13), [1, 3, 4]);
+    expect(dipsAOn(25), [1, 4, 5]);
+    expect(dipsAOn(256), [9]);
+    for (var a = 1; a <= 510; a++) {
+      expect(dipsAOn(a).fold(0, (s, n) => s + (1 << (n - 1))), a);
+    }
+  });
+
+  testWidgets('els interruptors es dibuixen només als descodificadors', (
+    tester,
+  ) async {
+    finestra(tester, mobil);
+    await obreApp(tester, exemple());
+    void posicio(List<int> on) {
+      for (var n = 1; n <= 9; n++) {
+        final clau = Key('dip$n-${on.contains(n) ? 'on' : 'off'}');
+        expect(find.byKey(clau), findsOneWidget, reason: '$clau');
+      }
+    }
+
+    await toca(tester, find.text('Llums de la cova'));
+    await toca(tester, boto('Canvia'));
+    posicio([1]);
+    expect(find.text('A ON: només l’1. La resta, a OFF.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '1'), '25');
+    await espera(tester);
+    posicio([1, 4, 5]);
+    expect(find.text('A ON: 1, 4 i 5. La resta, a OFF.'), findsOneWidget);
+    // Una adreça ocupada: cap dibuix que convidi a posar-la.
+    await tester.enterText(find.widgetWithText(TextField, '25'), '10');
+    await espera(tester);
+    expect(find.byType(InterruptorsDip), findsNothing);
+    await toca(tester, find.text('Cancel·la'));
+    await tester.binding.handlePopRoute();
+    await espera(tester);
+    await toca(tester, find.text('Focus de la dreta'));
+    await toca(tester, boto('Canvia'));
+    expect(find.byType(InterruptorsDip), findsNothing);
+  });
+
   testWidgets('un tall tanca el diàleg obert i ho bloqueja tot', (
     tester,
   ) async {
@@ -320,6 +363,9 @@ void main() {
 
       final nom = find.text('Llums de la cova');
       await toca(tester, nom.first);
+      await toca(tester, find.text('Canvia').first);
+      expect(find.byType(InterruptorsDip), findsOneWidget);
+      await toca(tester, find.text('Cancel·la'));
       await passa();
       // Torna a la llista i mira afegir.
       if (find.byType(NavigationRail).evaluate().isEmpty) {

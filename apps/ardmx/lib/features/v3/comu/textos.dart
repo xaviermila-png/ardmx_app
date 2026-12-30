@@ -54,6 +54,15 @@ class TextosV3 {
   static const menys = 'Una adreça menys';
   static const mes = 'Una adreça més';
   static const canviaAdreca = 'Canvia l’adreça';
+  static const dipTitol = 'Interruptors del descodificador';
+  static String dipPosicio(List<int> on) {
+    final quins = on.length > 1
+        ? '${on.take(on.length - 1).join(', ')} i ${on.last}'
+        : 'només ${on.single == 1 ? 'l’1' : 'el ${on.single}'}';
+    return 'A ON: $quins. La resta, a OFF.';
+  }
+
+  static const dipDeu = 'Si n’hi ha un 10, no el toquis.';
   static String adrecaRang(int maxim) =>
       'Ha de ser un número de l’1 al $maxim.';
   static String adrecaLliure(int a, int b) =>

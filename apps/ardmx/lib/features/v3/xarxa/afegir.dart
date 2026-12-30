@@ -225,6 +225,7 @@ class _NouDispositiuState extends ConsumerState<NouDispositiu> {
                     estat: estat,
                     canals: _model.canals,
                     valor: _adreca,
+                    ambDip: _model.ambDip,
                     onCanvi: (a) => setState(() => _adreca = a),
                   ),
                 const SizedBox(height: 20),

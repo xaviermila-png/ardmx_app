@@ -8,6 +8,7 @@ import '../comu/textos.dart';
 import '../dades/cataleg.dart';
 import '../dades/model.dart';
 import '../dades/xarxa.dart';
+import 'interruptors_dip.dart';
 
 /// Si un aparell de [canals] canals hi cap, i el text que ho explica.
 /// [excepte] és el dispositiu que s'està movent.
@@ -39,6 +40,7 @@ class CampAdreca extends StatefulWidget {
     required this.valor,
     required this.onCanvi,
     this.excepte,
+    this.ambDip = false,
   });
 
   final EstatEvo estat;
@@ -48,6 +50,9 @@ class CampAdreca extends StatefulWidget {
   final int? valor;
   final void Function(int? adreca) onCanvi;
   final int? excepte;
+
+  /// Dibuixa com han d'estar els interruptors de l'aparell.
+  final bool ambDip;
 
   @override
   State<CampAdreca> createState() => _CampAdrecaState();
@@ -127,6 +132,8 @@ class _CampAdrecaState extends State<CampAdreca> {
             ),
           ),
         ),
+        // Amb una adreça que no pot ser, no s'ha de tocar res a l'aparell.
+        if (widget.ambDip && e.be) InterruptorsDip(widget.valor!),
       ],
     );
   }
