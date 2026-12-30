@@ -89,11 +89,15 @@ class NomIDetall extends StatelessWidget {
   Widget build(BuildContext context) => detall == null
       ? Text(nom, style: estil)
       : Wrap(
-          spacing: 6,
+          spacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(nom, style: estil),
-            Text('($detall)', style: EstilsV3.petit),
+            // Ben junt: amb tres xifres ha de cabre en una línia.
+            Text(nom, style: estil.copyWith(letterSpacing: 0)),
+            Text(
+              '($detall)',
+              style: EstilsV3.petit.copyWith(fontSize: 11, letterSpacing: 0),
+            ),
           ],
         );
 }

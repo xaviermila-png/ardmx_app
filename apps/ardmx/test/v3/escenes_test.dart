@@ -1,9 +1,11 @@
+import 'package:ardmx/features/v3/comu/tema.dart';
 import 'package:ardmx/features/v3/comu/textos.dart';
 import 'package:ardmx/features/v3/dades/sessio.dart';
 import 'package:ardmx/features/v3/escenes/control_element.dart';
 import 'package:ardmx/features/v3/escenes/peces_escenes.dart';
 import 'package:ardmx/features/v3/pagina_v3.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -115,6 +117,39 @@ void main() {
       );
     },
   );
+
+  testWidgets('els canals de tres xifres caben al costat del nom', (
+    tester,
+  ) async {
+    final lletra = FontLoader(TemaV3.lletra);
+    for (final gruix in [400, 500, 600]) {
+      lletra.addFont(rootBundle.load('assets/fonts/poppins_$gruix.ttf'));
+    }
+    await lletra.load();
+    finestra(tester, mobil);
+    final evo = EvoSimulat();
+    for (final m in [
+      'V80=1|499|12|descodificador-generic-12|Lluny',
+      'V81=1|1|Pobla de claram|R:1|G:2|B:3',
+      'V81=1|4|Vermell i molts|R:4|G:5|B:6',
+      'V82=1|1|1|I:255',
+      'V82=1|4|1|I:255',
+    ]) {
+      expect(evo.respon(m), isNot(contains('ERROR')), reason: m);
+    }
+    await obreApp(tester, evo);
+    await toca(tester, find.text('Escenes'));
+    expect(find.text('100 %'), findsNWidgets(2));
+    for (final (nom, canals) in [
+      ('Pobla de claram', '(canals 499 a 501)'),
+      ('Vermell i molts', '(canals 502 a 504)'),
+    ]) {
+      expect(
+        tester.getCenter(find.text(canals)).dy,
+        closeTo(tester.getCenter(find.text(nom)).dy, 3),
+      );
+    }
+  });
 
   testWidgets('el control: roda, colors preparats, blanc i més opcions', (
     tester,
