@@ -1,10 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:ardmx/features/v3/comunicacio/enllac.dart';
+import '../comunicacio/enllac.dart';
+import '../dades/corbes.dart';
+import '../dades/model.dart';
+
+/// Què ha passat en prémer el polsador.
+enum Polsador { engega, configurant, jaVa, noManual }
 
 class _Dispositiu {
   _Dispositiu(this.adreca, this.canals, this.model, this.nom);
+  factory _Dispositiu.llegeix(List<dynamic> d) =>
+      _Dispositiu(d[0] as int, d[1] as int, d[2] as String, d[3] as String);
+
+  List<Object> desa() => [adreca, canals, model, nom];
   int adreca, canals;
   String model, nom;
 }
@@ -17,6 +26,26 @@ class _Canal {
   late List<List<int>> transicions; // [corba, inici, fi]
   int dispositiu = 0, element = 0;
   String atribut = '', nom = '';
+
+  List<Object> desa() => [
+    color,
+    intensitat,
+    transicions,
+    dispositiu,
+    element,
+    atribut,
+    nom,
+  ];
+
+  void llegeix(List<dynamic> d) {
+    color = List<int>.from(d[0] as List);
+    intensitat = List<int>.from(d[1] as List);
+    transicions = [for (final t in d[2] as List) List<int>.from(t as List)];
+    dispositiu = d[3] as int;
+    element = d[4] as int;
+    atribut = d[5] as String;
+    nom = d[6] as String;
+  }
 
   void buida() {
     color = List.filled(8, 0);
@@ -34,11 +63,18 @@ class _Canal {
   int fin(int s) => (color[s] * intensitat[s] + 127) ~/ 255;
 }
 
-/// Un EVO v3 que contesta com el firmware (vegeu firmware_test.dart, que ho
-/// compara amb respostes del firmware de debò). [identitat] permet fer-lo
-/// passar per un altre model.
+/// Un EVO v3 que contesta i calcula el DMX com el firmware (vegeu
+/// firmware_test.dart, que ho compara amb el firmware de debò). El fan servir
+/// les proves i l'EVO de prova de l'app. [identitat] permet fer-lo passar per un
+/// altre model.
+///
+/// El temps el dona [rellotge], en microsegons; si no se'n posa cap, no passa.
 class EvoSimulat implements EnllacEvo {
-  EvoSimulat({this.pin = '', this.identitat});
+  EvoSimulat({this.pin = '', this.identitat, this.rellotge = _aturat});
+
+  static int _aturat() => 0;
+
+  int Function() rellotge;
 
   String pin;
   String? identitat;
@@ -92,6 +128,7 @@ class EvoSimulat implements EnllacEvo {
       } else if (c == r'$') {
         rebudes.add(_trama);
         enRebre?.call(_trama);
+        volta();
         final r = respon(_trama);
         if (r != null) _contesta(r);
         _trama = '';
@@ -178,24 +215,237 @@ class EvoSimulat implements EnllacEvo {
   /// l'app. V10: la fase del cicle, o 0.
   int mode = 7, fase = 0;
 
+  /// L'escena que es veu quan el cicle no va.
+  int _mostrada = 1;
+
   /// El que hi ha desat, i farà en donar-li corrent: com [mode], i 8-11 escena
   /// 5-8 fixa.
   int desat = 7;
   bool configurant = false, pausa = false;
 
-  /// Dècimes de segon. Aquí el temps no passa sol.
-  int tempsFase = 0;
+  // ---- El temps ----
+
+  /// Microsegons: quan ha començat la fase, quant fa, i quan s'ha posat en pausa.
+  int _iniciFase = 0, _tempsFase = 0, _iniciPausa = 0;
+
+  int _duradaFase() => _durades[fase - 1] * 100000;
+
+  /// Dècimes de segon.
+  int get tempsFase => fase == 0
+      ? 0
+      : (_tempsFase < _duradaFase() ? _tempsFase : _duradaFase()) ~/ 100000;
+  set tempsFase(int decimes) {
+    _tempsFase = decimes * 100000;
+    _iniciFase = rellotge() - _tempsFase;
+  }
+
+  /// Hi ha una app connectada. Vegeu vigilaConfiguracio().
+  bool get connectat => _connectat;
+  set connectat(bool si) {
+    volta();
+    _connectat = si;
+    if (!si) autenticat = false;
+  }
+
+  bool _connectat = true;
+  int _darrerAmbApp = 0;
+  static const _abandonada = 5 * 60 * 1000000;
+
+  /// Una volta de loop(): fa avançar el cicle fins ara i calcula el DMX.
+  void volta() {
+    final ara = rellotge();
+    if (!configurant || _connectat) {
+      _darrerAmbApp = ara;
+    } else if (ara - _darrerAmbApp >= _abandonada) {
+      _fesElDesat();
+    }
+    if (fase > 0 && !pausa) _avanca(ara);
+    _enviaDmx(ara);
+  }
+
+  void _avanca(int ara) {
+    _tempsFase = ara - _iniciFase;
+    while (_tempsFase >= _duradaFase()) {
+      if (fase >= _escenes * 2) {
+        mode == 2 ? _atura() : _posaEnMarxa();
+        return;
+      }
+      _iniciFase += _duradaFase();
+      fase++;
+      _tempsFase = ara - _iniciFase;
+    }
+    _refrescaTot();
+  }
+
+  /// L'últim valor calculat de cada canal. Com al firmware, només canvia quan
+  /// avança el cicle, quan es mostra una escena o quan s'edita aquell canal.
+  final _actual = List.filled(maxCanals, 0);
+
+  void _refrescaTot() {
+    for (var i = 0; i < _numeroCanals; i++) {
+      _actual[i] = _valor(i);
+    }
+  }
+
+  void _mostra(int escena) {
+    _mostrada = escena;
+    _refrescaTot();
+  }
+
+  /// Fa visible un canvi de dades d'una escena, o de totes. Vegeu
+  /// mostraCanalsCanviats() i RecuperarValorsCanals().
+  void _refresca(Iterable<int> canals, [int? escena]) {
+    final fixa = mode >= 3 && mode <= 6;
+    if (escena == null || fixa || escena == escenaVista || fase > 0) {
+      canals.forEach(_envia);
+    }
+    _recupera();
+  }
+
+  void _recupera() => [0, 1, 2].forEach(_envia);
+
+  void _envia(int i) => _actual[i] = fase > 0 || mode >= 3 && mode <= 6
+      ? _valor(i)
+      : _c[i].fin(escenaVista - 1);
+
+  /// El valor que toca ara a un canal, sense comptar «Prova».
+  int _valor(int i) {
+    final c = _c[i];
+    if (fase == 0) return c.fin(_mostrada - 1);
+    final s = (fase - 1) ~/ 2;
+    if (fase.isOdd || _escenes == 1) return c.fin(s);
+    final durada = _duradaFase();
+    final [corba, inici, fi] = c.transicions[s];
+    return interpola(
+      c.fin(s),
+      c.fin((s + 1) % _escenes),
+      _tempsFase >= durada
+          ? progresComplet
+          : _tempsFase * progresComplet ~/ durada,
+      Transicio(Corba.values[corba], inici, fi),
+    );
+  }
+
+  /// El que surt pel DMX: un valor per canal.
+  final _dmx = List.filled(maxCanals, 0);
+
+  void _enviaDmx(int ara) {
+    for (var i = 0; i < _numeroCanals; i++) {
+      _dmx[i] = _actual[i];
+    }
+    if (provant == null) return;
+    final mitjos = (ara ~/ 1000 - _iniciProva) ~/ 500;
+    if (mitjos >= 6) {
+      provant = null;
+      return;
+    }
+    final ences = mitjos.isEven == _provaPrimerEnces;
+    for (final (i, a) in _canalsProva) {
+      if (a != 'X') _dmx[i] = ences && a != 'E' ? 255 : 0;
+    }
+  }
+
+  /// Els valors DMX dels canals de [primer] a [ultim], comptant des de l'1.
+  List<int> dmx(int primer, int ultim) => _dmx.sublist(primer - 1, ultim);
+
+  /// Els aparells que té, per ordre d'adreça.
+  List<DispositiuEvo> get aparells => [
+    for (final MapEntry(key: n, value: d)
+        in _d.entries.toList()
+          ..sort((a, b) => a.value.adreca.compareTo(b.value.adreca)))
+      DispositiuEvo(
+        numero: n,
+        adreca: d.adreca,
+        canals: d.canals,
+        model: d.model,
+        nom: d.nom,
+      ).ambElements([
+        for (var e = 1; e <= 255; e++)
+          if (_canals(n, e) case final el when el.isNotEmpty)
+            ElementEvo(
+              id: (dispositiu: n, element: e),
+              nom: _c[el.first].nom,
+              atributs: [
+                for (final i in el) Atribut(_c[i].atribut, i - d.adreca + 2),
+              ],
+            ),
+      ]),
+  ];
+
+  /// El que surt pel DMX als canals d'un element, en el seu ordre.
+  List<int> dmxDe(DispositiuEvo d, ElementEvo e) => [
+    for (final a in e.atributs) _dmx[d.adreca + a.canal - 2],
+  ];
+
+  /// Com qui prem el botó un moment. Només fa res en Manual.
+  Polsador premPolsador() {
+    volta();
+    if (configurant) return Polsador.configurant;
+    if (mode != 2) return Polsador.noManual;
+    if (fase > 0) return Polsador.jaVa;
+    _posaEnMarxa();
+    volta();
+    return Polsador.engega;
+  }
 
   /// Com si li tornés el corrent.
   void reinicia() {
-    configurant = false;
+    configurant = autenticat = false;
+    provant = null;
+    _v.removeWhere((v, _) => v != 16);
     _atura();
     if (_fixa > 0) {
       _mostraFixa();
+    } else if (desat == 1 && _escenes == 1) {
+      _mostraEscena1(3);
     } else {
       _mostraEscena1(desat);
       if (desat == 1) _posaEnMarxa();
     }
+    volta();
+  }
+
+  /// El que un EVO té desat a la memòria.
+  Map<String, Object> desa() => {
+    'pin': pin,
+    'canals': _numeroCanals,
+    'escenes': _escenes,
+    'durades': _durades,
+    'nomsEscena': _noms,
+    'pessebre': pessebre,
+    'descripcio': descripcio,
+    'nomBluetooth': nomBluetooth,
+    'canco': canco,
+    'volum': _v[16] ?? 20,
+    'desat': desat,
+    'dispositius': {
+      for (final MapEntry(:key, :value) in _d.entries) '$key': value.desa(),
+    },
+    'valors': [for (var i = 0; i < maxCanals; i++) _c[i].desa()],
+  };
+
+  /// Un EVO que s'engega amb el que hi havia desat amb [desa].
+  void carrega(Map<String, dynamic> d) {
+    pin = d['pin'] as String;
+    _numeroCanals = d['canals'] as int;
+    _escenes = d['escenes'] as int;
+    _durades.setAll(0, List<int>.from(d['durades'] as List));
+    _noms.setAll(0, List<String>.from(d['nomsEscena'] as List));
+    pessebre = d['pessebre'] as String;
+    descripcio = d['descripcio'] as String;
+    nomBluetooth = d['nomBluetooth'] as String;
+    canco = d['canco'] as int;
+    _v[16] = (d['volum'] as num).toDouble();
+    desat = d['desat'] as int;
+    _d.clear();
+    for (final MapEntry(:key, :value)
+        in (d['dispositius'] as Map<String, dynamic>).entries) {
+      _d[int.parse(key)] = _Dispositiu.llegeix(value as List);
+    }
+    for (final (i, c) in (d['valors'] as List).indexed) {
+      _c[i].llegeix(c as List);
+    }
+    reinicia();
   }
 
   final _v = <int, double>{16: 20};
@@ -221,17 +471,21 @@ class EvoSimulat implements EnllacEvo {
       _atura();
       mode = desat = _v[v]!.round();
       configurant = false;
-      if (mode == 1) fase = 1;
+      if (mode == 1) _posaEnMarxa();
+      if (mode >= 3 && mode <= 6) _mostra(mode - 2);
     }
     if (mode == 7 && _v[50] == 1) {
-      fase = _v[12] == 1 ? 1 : 0;
-      if (fase == 1) configurant = false;
+      final va = _v[12] == 1;
+      if (va && fase == 0) _posaEnMarxa();
+      if (!va) fase = 0;
+      if (va) configurant = false;
     }
     return null;
   }
 
   void _reset() {
     resets++;
+    provant = null;
     _d.clear();
     for (final c in _c) {
       c.buida();
@@ -248,18 +502,22 @@ class EvoSimulat implements EnllacEvo {
       ..[42] = 0;
     if (_fixa > 4) desat = 3;
     if (configurant) escenaVista = 1;
+    _mostra(1);
   }
 
   void _atura() {
-    fase = tempsFase = 0;
+    fase = _tempsFase = 0;
+    _mostra(1);
     pausa = false;
     _v[12] = _v[13] = 0;
   }
 
   void _posaEnMarxa() {
     fase = 1;
-    tempsFase = 0;
+    _tempsFase = 0;
+    _iniciFase = rellotge();
     pausa = false;
+    _refrescaTot();
   }
 
   int get _fixa => desat >= 3 && desat <= 6
@@ -277,16 +535,21 @@ class EvoSimulat implements EnllacEvo {
     this.mode = mode;
     configurant = false;
     escenaVista = 1;
+    _mostra(1);
+    _recupera();
   }
 
   void _mostraFixa() {
     mode = _fixa <= 4 ? _fixa + 2 : 7;
     configurant = false;
     escenaVista = _fixa <= 4 ? 1 : _fixa;
+    _mostra(_fixa);
+    _recupera();
   }
 
   void _engega() {
     if (fase > 0) {
+      if (pausa) _iniciFase += rellotge() - _iniciPausa;
       pausa = false;
       return;
     }
@@ -342,7 +605,10 @@ class EvoSimulat implements EnllacEvo {
           _final == 3 ? _mostraFixa() : _mostraEscena1(_final == 2 ? 2 : 7);
         }
       case '2':
-        if (fase > 0) pausa = true;
+        if (fase > 0 && !pausa) {
+          pausa = true;
+          _iniciPausa = rellotge();
+        }
       case 'desat':
         _fesElDesat();
       case '1' || 'final|1' || 'final|2':
@@ -379,9 +645,12 @@ class EvoSimulat implements EnllacEvo {
     escenaVista = 1;
     if (segueix) {
       if (fase > nombre * 2) {
-        fase = 1;
-        tempsFase = 0;
+        final enPausa = pausa;
+        _posaEnMarxa();
+        pausa = enPausa;
+        _iniciPausa = _iniciFase;
       }
+      _recupera();
       return;
     }
     _atura();
@@ -446,6 +715,8 @@ class EvoSimulat implements EnllacEvo {
         mode = 7;
         configurant = true;
         _atura();
+        _mostra(e);
+        _recupera();
         return '$e';
       case 88:
         return _v88(x);
@@ -472,6 +743,7 @@ class EvoSimulat implements EnllacEvo {
     if (vals.any((v) => v < 0 || v > 255)) return 'ERROR|valor';
     final canals = [for (var k = 0; k < n; k++) canal - 1 + k];
     _posaFinals(canals, vals, escena - 1);
+    _refresca(canals, escena);
     return '$canal|$escena|${canals.map((i) => _c[i].fin(escena - 1)).join('|')}';
   }
 
@@ -538,6 +810,9 @@ class EvoSimulat implements EnllacEvo {
         : '$n|${d.adreca}|${d.canals}|${d.model}|${d.nom}';
   }
 
+  static Iterable<int> _bloc(int primer, int quants) =>
+      Iterable.generate(quants, (i) => primer + i);
+
   void _buida(int primer, int quants) {
     for (var i = primer; i < primer + quants; i++) {
       _c[i].buida();
@@ -551,7 +826,11 @@ class EvoSimulat implements EnllacEvo {
     final adreca = _enter(c[1]);
     final d = _d[n];
     if (c.length == 2 && adreca == 0) {
-      if (d != null) _buida(d.adreca - 1, d.canals);
+      if (d != null) {
+        _acabaProva(n);
+        _buida(d.adreca - 1, d.canals);
+        _refresca(_bloc(d.adreca - 1, d.canals));
+      }
       _d.remove(n);
       return _dispositiu(n);
     }
@@ -567,6 +846,7 @@ class EvoSimulat implements EnllacEvo {
         return 'ERROR|trepitja|$o';
       }
     }
+    _acabaProva(n);
     if (d != null) {
       final vell = d.adreca - 1, nou = adreca - 1;
       if (canals < d.canals) {
@@ -579,6 +859,7 @@ class EvoSimulat implements EnllacEvo {
           ], _c[el.first].nom);
         }
         _buida(vell + canals, d.canals - canals);
+        _refresca(_bloc(vell + canals, d.canals - canals));
       }
       final comuns = canals < d.canals ? canals : d.canals;
       if (nou != vell) {
@@ -589,6 +870,7 @@ class EvoSimulat implements EnllacEvo {
         for (var i = 0; i < comuns; i++) {
           _c[nou + i] = bloc[i];
         }
+        _refresca(_bloc(vell, comuns));
       }
     }
     _d[n] = _Dispositiu(adreca, canals, _net(c[3], 32), _net(c[4], 24));
@@ -597,6 +879,7 @@ class EvoSimulat implements EnllacEvo {
         _numeroCanals = x.adreca + x.canals - 1;
       }
     }
+    _refresca(_bloc(adreca - 1, canals));
     return _dispositiu(n);
   }
 
@@ -646,6 +929,7 @@ class EvoSimulat implements EnllacEvo {
   }
 
   void _defineix(int n, int e, List<(int, String)> nous, String nom) {
+    _acabaProva(n, e);
     final vell = _canals(n, e);
     nous = [...nous]..sort((a, b) => a.$1.compareTo(b.$1));
     for (final i in [...vell, ...nous.map((x) => x.$1)]) {
@@ -738,6 +1022,7 @@ class EvoSimulat implements EnllacEvo {
         }
       }
     }
+    if (canvis.isNotEmpty) _refresca(el, escena);
     return '$n|$e|$escena${el.map((i) => '|${_c[i].atribut}:${_c[i].color[s]}').join()}'
         '${virt ? '|I:${_c[el.lastWhere((i) => _color(_c[i].atribut))].intensitat[s]}' : ''}';
   }
@@ -758,12 +1043,32 @@ class EvoSimulat implements EnllacEvo {
       for (final i in el) {
         _c[i].transicions[t - 1] = [corba, inici, fi];
       }
+      if (fase > 0) el.forEach(_envia);
     }
     return '$n|$e|$t|${_c[el.first].transicions[t - 1].join('|')}';
   }
 
   /// L'element que fa pampallugues, o null.
   (int, int)? provant;
+  List<(int, String)> _canalsProva = const [];
+  int _iniciProva = 0;
+  bool _provaPrimerEnces = true;
+
+  void _acabaProva(int n, [int? e]) {
+    if (provant?.$1 == n && (e == null || provant?.$2 == e)) provant = null;
+  }
+
+  /// La llum que fa ara un element, 0-255, amb prova o sense.
+  int _llumQueEsVeu(List<int> canals) {
+    int? color, intensitat;
+    int mesAlt(int? a, int b) => a == null || b > a ? b : a;
+    for (final i in canals) {
+      if (_c[i].atribut == 'I') intensitat = mesAlt(intensitat, _dmx[i]);
+      if (_color(_c[i].atribut)) color = mesAlt(color, _dmx[i]);
+    }
+    if (color == null) return intensitat ?? 0;
+    return intensitat == null ? color : color * intensitat ~/ 255;
+  }
 
   String _v87(String x, List<String> c) {
     if (x == '0') {
@@ -777,7 +1082,11 @@ class EvoSimulat implements EnllacEvo {
     if (_canals(n, e).every((i) => 'EX'.contains(_c[i].atribut))) {
       return 'ERROR|atribut';
     }
+    final el = _canals(n, e);
     provant = (n, e);
+    _canalsProva = [for (final i in el) (i, _c[i].atribut)];
+    _provaPrimerEnces = _llumQueEsVeu(el) < 128;
+    _iniciProva = rellotge() ~/ 1000;
     return '$n|$e|30';
   }
 
@@ -847,6 +1156,11 @@ class EvoSimulat implements EnllacEvo {
       if (activa ? _massaLlarg(total) : total > 42000) return 'ERROR|cicle';
       _durades[f] = durada;
       _durades[f + 1] = transicio;
+      // Si la fase d'ara ja passa del temps nou, s'acaba ara.
+      if (fase > 0 && _tempsFase > _duradaFase()) {
+        _tempsFase = _duradaFase();
+        _iniciFase = (pausa ? _iniciPausa : rellotge()) - _tempsFase;
+      }
       _noms[e - 1] = _net(c[1], 24);
     }
     return '$e|${_noms[e - 1]}|${_durades[f]}|${_durades[f + 1]}';

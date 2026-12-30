@@ -6,7 +6,7 @@ Com és ara l'app v3 per a l'**ARDMX EVO**, pantalla per pantalla. Encara és un
 - **Les captures** es fan soles amb un EVO simulat i un pessebre d'exemple, «Cova dels pastors». Toca'n una per veure-la gran.
 - **Per comentar-ne una**, digues-ne el número: «a la 11, …». El número és el mateix al mòbil i a la tauleta.
 
-**Contingut:** [Mapa](#mapa) · [Menú Principal](#menú-principal) · [Configuració](#configuració) · [Escenes](#escenes) · [Cicle](#cicle) · [Aparells](#aparells) · [Eines](#eines) · [Paràmetres](#paràmetres) · [Connexió](#connexió) · [Què falta](#què-falta) · [Canvis](#canvis)
+**Contingut:** [Mapa](#mapa) · [Menú Principal](#menú-principal) · [Configuració](#configuració) · [Escenes](#escenes) · [Cicle](#cicle) · [Aparells](#aparells) · [Eines](#eines) · [Paràmetres](#paràmetres) · [Connexió](#connexió) · [EVO de prova](#evo-de-prova-sense-aparell) · [Què falta](#què-falta) · [Canvis](#canvis)
 
 ## Mapa
 
@@ -196,6 +196,30 @@ Abans es deia «Xarxa». Són els descodificadors i focus connectats a l'EVO per
 
 Mentre no torna la connexió no es pot canviar res. En tornar, mana el que té l'EVO.
 
+## EVO de prova, sense aparell
+
+<table><tr>
+<td align="center" valign="top"><a href="captures/mobil_30_connexio_evo_de_prova.png"><img src="captures/mobil_30_connexio_evo_de_prova.png" width="230" alt="El botó"></a><br><b>30</b> · El botó</td>
+<td align="center" valign="top"><a href="captures/mobil_31_menu_evo_de_prova.png"><img src="captures/mobil_31_menu_evo_de_prova.png" width="230" alt="La franja"></a><br><b>31</b> · La franja</td>
+<td align="center" valign="top"><a href="captures/mobil_32_veure_els_llums.png"><img src="captures/mobil_32_veure_els_llums.png" width="230" alt="Veure els llums"></a><br><b>32</b> · Veure els llums</td>
+</tr></table>
+
+Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de prova**: la que es publiqui no el portarà.
+
+- Comença amb 2 descodificadors, 1 focus RGBW i 3 escenes. El que s'hi canvia es guarda al mòbil.
+- La franja taronja hi és sempre, per no confondre'l amb un de debò.
+- **Veure els llums** ensenya el que surt pel DMX simulat, no el que calcula la pantalla del Cicle. Mirar-ho no canvia res.
+- **Prem el polsador** només engega el cicle en Manual i sense configurar, com el de debò.
+- **Treu i torna el corrent** fa el que faria l'EVO en engegar-se, i talla la connexió.
+- **Torna a l'exemple** esborra els canvis.
+- El simulador calcula el mateix que el firmware 3.2.0, comparat instant a instant al PC. No fa música ni events, i no diu res de com va el Bluetooth.
+
+<details><summary>A la tauleta</summary>
+
+<p><a href="captures/tauleta_32_veure_els_llums.png"><img src="captures/tauleta_32_veure_els_llums.png" width="700" alt="Veure els llums, a la tauleta"></a><br><b>32</b> · Veure els llums</p>
+
+</details>
+
 ## Què falta
 
 - Gràfic de línies a Cicle.
@@ -207,6 +231,7 @@ Mentre no torna la connexió no es pot canviar res. En tornar, mana el que té l
 
 | Data | Què ha canviat |
 |---|---|
+| 30/12/2026 | EVO de prova, per fer servir l'app sense cap aparell (només a l'app de prova) |
 | 30/12/2026 | Triar Manual atura el cicle; abans acabava la volta |
 | 30/12/2026 | Menú Principal i Configuració, com a l'app de la Store. «Xarxa» passa a dir-se «Aparells». Eines i Paràmetres noves |
 | 30/12/2026 | Primera versió del Cicle, amb una franja per llum |

@@ -13,6 +13,7 @@ import '../../routing/app_router.dart';
 import '../../state/providers.dart';
 import '../../widgets/connection_badge.dart';
 import '../../widgets/pin_dialog.dart';
+import '../v3/simulador/eines_prova.dart';
 
 /// A BLE scan starts automatically once permissions are granted (see
 /// [_initialize]), populating a dropdown the user picks from — a manual
@@ -515,6 +516,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final connected = connection.status == BluetoothConnectionStatus.connected;
     final connecting =
         connection.status == BluetoothConnectionStatus.connecting;
+    final prova = ref.watch(einesProvaProvider);
+    final ambProva =
+        connected && connection.deviceAddress == prova?.aparell.address;
 
     // Skip the manual "Menú" tap and go straight in once connected — see
     // _goToDeviceHome for how ARDMX4 vs ARDMX One/EVO is told apart.
@@ -616,6 +620,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        // Fora del que depèn del permís o de l'escaneig: no
+                        // necessita Bluetooth. Només a l'app de prova.
+                        if (prova != null) ...[
+                          prova.boto(
+                            obert: ambProva,
+                            onPressed: ambProva
+                                ? () => _goToDeviceHome(isManualTap: true)
+                                : connected || connecting
+                                ? null
+                                : () => _connect(prova.aparell),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         if (_checkingPermission)
                           const CircularProgressIndicator(),
                         if (_permissionDenied) ...[

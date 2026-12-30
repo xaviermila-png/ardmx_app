@@ -23,6 +23,7 @@ import 'dades/model.dart';
 import 'dades/sessio.dart';
 import 'escenes/pagina_escenes.dart';
 import 'menu/menu_principal.dart';
+import 'simulador/eines_prova.dart';
 import 'xarxa/pagina_xarxa.dart';
 import 'xarxa/vista.dart';
 
@@ -63,9 +64,19 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
   /// S'espera l'EVO per entrar o sortir de Configuració.
   bool _passant = false;
 
+  /// L'EVO d'aquesta pàgina. En desconnectar, el servei l'oblida.
+  late final _aparell = DiscoveredDevice(
+    address: ref.read(bluetoothConnectionServiceProvider).deviceAddress ?? '',
+    name: ref.read(bluetoothConnectionServiceProvider).deviceName,
+  );
+
+  /// Es veuen els llums de l'EVO de prova, per sobre de tot.
+  bool _llums = false;
+
   @override
   void initState() {
     super.initState();
+    _aparell;
     WidgetsBinding.instance.addPostFrameCallback((_) => _llegeix());
   }
 
@@ -78,11 +89,8 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       _avis = null;
     });
     final servei = ref.read(bluetoothConnectionServiceProvider.notifier);
-    final abans = ref.read(bluetoothConnectionServiceProvider);
     final avis = await () async {
-      await servei.connect(
-        DiscoveredDevice(address: abans.deviceAddress!, name: abans.deviceName),
-      );
+      await servei.connect(_aparell);
       if (!mounted) return null;
       if (ref.read(bluetoothConnectionServiceProvider).status !=
           BluetoothConnectionStatus.connected) {
@@ -160,6 +168,10 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
   }
 
   Future<void> _enrere() async {
+    if (_llums) {
+      setState(() => _llums = false);
+      return;
+    }
     final sessio = ref.read(sessioEvoProvider);
     if (sessio.feina != null || _passant || _sortint) return;
     if (sessio.fase != FaseSessio.aPunt) {
@@ -209,6 +221,8 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     ref.watch(vistaXarxaProvider);
     ref.watch(elementObertProvider);
     final aPunt = sessio.fase == FaseSessio.aPunt;
+    final eines = ref.watch(einesProvaProvider);
+    final prova = eines?.aparell.address == _aparell.address ? eines : null;
     final junts = llistaIDetallJunts(MediaQuery.sizeOf(context));
     return PopScope(
       canPop: false,
@@ -217,14 +231,20 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(aPunt ? _pantalla.nom : TextosV3.sensePessebre),
+          title: Text(
+            _llums
+                ? 'Veure els llums'
+                : aPunt
+                ? _pantalla.nom
+                : TextosV3.sensePessebre,
+          ),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
             tooltip: TextosV3.enrere,
             onPressed: _enrere,
           ),
           actions: [
-            if (aPunt && _pantalla == Pantalla.menu)
+            if (aPunt && !_llums && _pantalla == Pantalla.menu)
               IconButton(
                 icon: const Icon(Icons.logout),
                 tooltip: TextosV3.surt,
@@ -234,16 +254,38 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
           ],
         ),
         body: SafeArea(
-          child: Stack(
+          child: Column(
             children: [
-              Positioned.fill(
-                child: AbsorbPointer(
-                  absorbing: sessio.feina != null || _passant,
-                  child: aPunt ? _contingut(junts) : _espera(sessio),
+              ?prova?.franja(
+                onLlums: _llums ? null : () => setState(() => _llums = true),
+              ),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: AbsorbPointer(
+                        absorbing: sessio.feina != null || _passant,
+                        child: aPunt ? _contingut(junts) : _espera(sessio),
+                      ),
+                    ),
+                    if (sessio.feina case final feina?)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        child: _feina(feina),
+                      ),
+                    // A sota tot es queda com estava.
+                    if (prova != null && _llums)
+                      Positioned.fill(
+                        child: Material(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          child: prova.llums(),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              if (sessio.feina case final feina?)
-                Positioned(left: 0, right: 0, top: 0, child: _feina(feina)),
             ],
           ),
         ),

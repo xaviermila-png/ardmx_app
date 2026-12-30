@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'ajudes.dart';
 import 'escenes_test.dart' show exemple;
-import 'evo_simulat.dart';
+import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
 
 void main() {
   const mobil = Size(411, 869), tauleta = Size(1180, 820);

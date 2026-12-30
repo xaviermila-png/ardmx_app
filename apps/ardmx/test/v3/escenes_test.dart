@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'ajudes.dart';
-import 'evo_simulat.dart';
+import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
 
 EvoSimulat exemple({int escenes = 3}) {
   final evo = EvoSimulat();

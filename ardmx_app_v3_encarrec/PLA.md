@@ -69,6 +69,14 @@ Substitueix la secció Pessebre, el menú de quatre seccions i els avisos en ent
 - **Firmware mínim: 3.2.0.** Amb un 3.0 o 3.1 es demana actualitzar.
 - **Temps i durades:** com abans (`cicle/temps_cicle.dart`, `cicle/quant_dura.dart`).
 
+## EVO de prova, sense aparell (fet el 30/12/2026)
+- **Un sol simulador:** `simulador/evo_simulat.dart`, el mateix de les proves automàtiques. El rellotge és un paràmetre: el del mòbil a l'app; a les proves, el posen elles.
+- **Només a l'app de prova:** `main.dart` l'hi afegeix segons el *flavor*, amb una constant. A la `botiga` no es compila; comprovat buscant els textos dins del binari.
+- `bluetooth_prova.dart` és el servei de Bluetooth de sempre amb un aparell més. `core/bluetooth` no s'ha tocat.
+- **Comparació amb el firmware:** `test/v3/firmware/genera_temps.py` executa el firmware al PC amb ordres a l'atzar mentre passa el temps, i `firmware_test.dart` exigeix el mateix DMX a cada instant. S'ha de tornar a generar si canvia el firmware.
+- **Vist al firmware 3.2.0, sense corregir:** en Manual, quan el cicle acaba i espera el polsador, l'EVO pot recordar com a activa una altra escena que l'1 (la que es configurava). Si llavors es canvia un aparell o un valor sense tornar a configurar, els canals 1 a 3 poden ensenyar aquella escena. L'app v3 sempre configura abans de canviar res, i no hi hauria d'arribar. El simulador ho fa igual.
+- **Corregit a l'app:** després de canviar el nom Bluetooth, «Torna a connectar» no podia funcionar, perquè el servei ja havia oblidat l'adreça.
+
 ### Falta
 - Pas 2: gràfic de línies a Cicle.
 - Pas 3: exportar i importar, amb un fitxer nou. L'exportació de la Store no desa aparells, llums ni escenes 5-8.

@@ -9,7 +9,7 @@ import 'package:ardmx/features/v3/comunicacio/ultim_valor.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'evo_simulat.dart';
+import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
 
 const limit = Duration(milliseconds: 60);
 

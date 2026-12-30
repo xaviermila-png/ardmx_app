@@ -10,7 +10,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'evo_simulat.dart';
+import 'package:ardmx/features/v3/simulador/bluetooth_prova.dart';
+import 'package:ardmx/features/v3/simulador/eines_prova.dart';
+import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
+import 'package:ardmx/features/v3/simulador/pantalles_prova.dart';
 
 /// El servei de Bluetooth de debò, però amb un EVO simulat a l'altra banda.
 class BluetoothSimulat extends BluetoothConnectionService {
@@ -77,6 +80,55 @@ void preparaPlataforma() {
             ? {for (final p in crida.arguments as List) p as int: 1}
             : null,
       );
+}
+
+/// Sense buscar aparells de debò.
+class BluetoothAmbProvaDeTest extends BluetoothAmbProva {
+  BluetoothAmbProvaDeTest({super.rellotge});
+
+  @override
+  Stream<List<DiscoveredDevice>> get bleScanResults => Stream.value(const []);
+  @override
+  Future<void> startBleScan() async {}
+}
+
+/// L'app, des de la pantalla d'inici, amb l'EVO de prova o sense. [permis] és
+/// el de Bluetooth.
+Future<BluetoothAmbProva> obreAmbProva(
+  WidgetTester tester, {
+  required int Function() rellotge,
+  bool ambProva = true,
+  bool permis = true,
+  bool prepara = true,
+  ThemeData? tema,
+}) async {
+  if (prepara) preparaPlataforma();
+  if (!permis) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('flutter.baseflow.com/permissions/methods'),
+      (c) async => c.method == 'requestPermissions'
+          ? {for (final p in c.arguments as List) p as int: 0}
+          : null,
+    );
+  }
+  final b = BluetoothAmbProvaDeTest(rellotge: rellotge);
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        bluetoothConnectionServiceProvider.overrideWith(() => b),
+        if (ambProva)
+          einesProvaProvider.overrideWithValue(const EinesProvaApp()),
+      ],
+      child: MaterialApp(
+        theme: tema,
+        debugShowCheckedModeBanner: false,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
+      ),
+    ),
+  );
+  await espera(tester);
+  return b;
 }
 
 /// Deixa passar un segon. pumpAndSettle no serveix: s'atura quan no hi ha res
