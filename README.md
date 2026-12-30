@@ -14,6 +14,9 @@ DMX512 per a pessebres):
 Cada app és un projecte Flutter independent (el seu propi `pubspec.yaml`,
 `android/`, etc.) — vegeu el README de cada una per compilar-la.
 
+## Versió 3, en proves
+[Totes les pantalles de l'app v3](ardmx_app_v3_encarrec/README.md), amb captures i els últims canvis.
+
 ## Firmwares relacionats
 - [`ardmx-one-firmware`](https://github.com/xaviermila-png/ardmx-one-firmware) (ESP32, BLE)
 - [`ardmx-evo-firmware`](https://github.com/xaviermila-png/ardmx-evo-firmware) (ESP32, BLE)

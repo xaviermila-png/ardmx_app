@@ -126,6 +126,16 @@ void main() {
         await espera(tester);
       }
 
+      /// Mou totes les llistes, per la vora: al mig hi ha la roda i els
+      /// controls.
+      Future<void> llista(double dy) async {
+        for (final l in find.byType(ListView).evaluate().toList()) {
+          final r = tester.getRect(find.byWidget(l.widget));
+          await tester.dragFrom(Offset(r.left + 6, r.center.dy), Offset(0, dy));
+          await espera(tester);
+        }
+      }
+
       final evo = _exemple()..respon('V88=desat');
       final bluetooth = await obreApp(tester, evo);
       Future<void> menu(String nom, List<String> ordres) async {
@@ -161,6 +171,15 @@ void main() {
       await enrere();
       await toca(find.text('Cicle'));
       await captura(tester, '${aparell}_9_cicle_aturat');
+      if (aparell == 'mobil') {
+        await llista(-3000);
+        await captura(tester, '${aparell}_28_quant_dura');
+        await llista(3000);
+      }
+      await toca(find.text('20 s').first);
+      await captura(tester, '${aparell}_29_escriu_durada');
+      await toca(find.text('Cancel·la'));
+      await llista(3000);
       evo
         ..respon('V88=1')
         ..fase = 2
@@ -169,20 +188,19 @@ void main() {
       await enrere();
       await toca(find.text('Escenes'));
       await toca(find.text('2 Capvespre'));
+      await llista(3000);
       await captura(tester, '${aparell}_11_escenes');
       Finder cercle(String nom) =>
           find.byWidgetPredicate((w) => w is CercleLlum && w.nom == nom);
       await toca(cercle('Entrada'));
+      await llista(3000);
       await captura(tester, '${aparell}_12_control');
-      if (aparell == 'mobil') await enrere();
-      for (final l in find.byType(ListView).evaluate().toList()) {
-        final r = tester.getRect(find.byWidget(l.widget));
-        await tester.dragFrom(
-          Offset(r.left + 6, r.center.dy),
-          const Offset(0, 3000),
-        );
-        await espera(tester);
+      if (aparell == 'mobil') {
+        await llista(-3000);
+        await captura(tester, '${aparell}_27_transicio');
       }
+      if (aparell == 'mobil') await enrere();
+      await llista(3000);
       await toca(find.byTooltip('Afegeix una escena'));
       await captura(tester, '${aparell}_13_afegeix_escena');
       await toca(find.text('Cancel·la'));
