@@ -163,7 +163,7 @@ class Opcions extends StatelessWidget {
 }
 
 /// Un nom que ja és a l'EVO. Es desa en acabar d'escriure'l, sense cap botó.
-/// Buit no es desa: torna el que hi havia.
+/// Buit no es desa, si no és que [potSerBuit]: torna el que hi havia.
 class CampNom extends StatefulWidget {
   const CampNom({
     super.key,
@@ -171,6 +171,8 @@ class CampNom extends StatefulWidget {
     required this.maxBytes,
     required this.etiqueta,
     required this.desa,
+    this.potSerBuit = false,
+    this.linies = 1,
   });
 
   final String valor;
@@ -181,6 +183,10 @@ class CampNom extends StatefulWidget {
 
   /// No ha de fallar mai: els errors, els ha d'ensenyar qui la fa.
   final Future<void> Function(String nom) desa;
+  final bool potSerBuit;
+
+  /// Fins a quantes línies pot ocupar.
+  final int linies;
 
   @override
   State<CampNom> createState() => _CampNomState();
@@ -207,9 +213,12 @@ class _CampNomState extends State<CampNom> {
 
   String get _nou => tallaNom(_text.text, widget.maxBytes).trim();
 
+  bool get _haCanviat =>
+      _nou != widget.valor && (widget.potSerBuit || _nou.isNotEmpty);
+
   Future<void> _desa() async {
     if (_desant) return;
-    if (_nou.isNotEmpty && _nou != widget.valor) {
+    if (_haCanviat) {
       _desant = true;
       await widget.desa(_nou);
       _desant = false;
@@ -220,7 +229,7 @@ class _CampNomState extends State<CampNom> {
   @override
   void dispose() {
     // Si se surt de la pantalla sense haver tancat el teclat, també es desa.
-    if (!_desant && _nou.isNotEmpty && _nou != widget.valor) widget.desa(_nou);
+    if (!_desant && _haCanviat) widget.desa(_nou);
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -232,6 +241,8 @@ class _CampNomState extends State<CampNom> {
     child: TextField(
       controller: _text,
       focusNode: _focus,
+      minLines: 1,
+      maxLines: widget.linies,
       style: EstilsV3.camp,
       // El llapis diu que el nom es pot canviar; tocar-lo obre el teclat.
       decoration: const InputDecoration(

@@ -249,6 +249,12 @@ class EscenaEvo {
 /// El cicle més llarg que accepta l'EVO, en dècimes de segon: 70 minuts.
 const maxCicle = 42000;
 
+/// Volum i cançons del reproductor.
+const maxVolum = 30, maxCanco = 4;
+
+/// Límits dels textos, en bytes menys el nom Bluetooth, que no té accents.
+const maxBytesPessebre = 96, maxBytesDescripcio = 384, maxNomBluetooth = 15;
+
 /// Què fa ara (V88). Els números són els del firmware.
 enum MarxaCicle { aturat, engegat, pausa, esperaPolsador }
 
@@ -291,6 +297,9 @@ class EstatCicle {
       ? escenaFixa
       : 1;
 
+  /// L'escena que es veu, o d'on ve la transició si el cicle va.
+  int get escenaAra => girant && fase > 0 ? (fase + 1) ~/ 2 : escena;
+
   /// Com queda quan es comença a configurar una escena.
   EstatCicle ambConfigurant(int escena) => EstatCicle(
     total: total,
@@ -300,30 +309,11 @@ class EstatCicle {
   );
 }
 
-/// Què engega el cicle, quan ensenyar una escena l'ha aturat.
-enum ModeCicle {
-  /// L'EVO el fa sempre, també en donar-li corrent.
-  automatic,
-
-  /// L'engega el polsador. Compta encara que ara estigui esperant.
-  polsador,
-
-  /// S'ha engegat des de l'app, sense triar què ha de fer.
-  manual,
-
-  /// No hi ha cicle: s'ensenya sempre la mateixa escena.
-  escenaFixa,
-}
-
-/// Número gran i petit del firmware: 3.1.0 és (3, 1).
-typedef VersioFirmware = (int, int);
-
 /// Un element en una escena. La transició és la que va cap a la següent.
 typedef IdEstat = ({IdElement element, int escena});
 
 class EstatEvo {
   const EstatEvo({
-    this.firmware = (3, 0),
     this.pessebre = '',
     this.dispositius = const [],
     this.nombreEscenes = 0,
@@ -333,7 +323,6 @@ class EstatEvo {
     this.transicions = const {},
   });
 
-  final VersioFirmware firmware;
   final String pessebre;
 
   /// Ordenats per adreça.
@@ -345,13 +334,6 @@ class EstatEvo {
   final Map<int, EscenaEvo> escenes;
   final Map<IdEstat, ValorsElement> valors;
   final Map<IdEstat, Transicio> transicions;
-
-  /// V87 i V89 són del firmware 3.1.
-  bool get teProvaIEscenes =>
-      firmware.$1 > 3 || (firmware.$1 == 3 && firmware.$2 >= 1);
-
-  /// V88, i per tant el Pessebre i el Cicle, és del firmware 3.2.
-  bool get teCicle => firmware.$1 > 3 || (firmware.$1 == 3 && firmware.$2 >= 2);
 
   Iterable<ElementEvo> get elements => dispositius.expand((d) => d.elements);
 
@@ -383,10 +365,10 @@ class EstatEvo {
       ..removeWhere((id, _) => id.element.dispositiu == numero),
   );
 
-  /// Un altre nombre d'escenes. El que se sabia de [tocada], i de les que ja
-  /// no hi són, s'haurà de tornar a llegir.
-  EstatEvo ambNombreEscenes(int nombre, int tocada) {
-    bool val(int s) => s <= nombre && s != tocada;
+  /// Un altre nombre d'escenes. El que se sabia de les [tocades], i de les que
+  /// ja no hi són, s'haurà de tornar a llegir.
+  EstatEvo ambNombreEscenes(int nombre, Set<int> tocades) {
+    bool val(int s) => s <= nombre && !tocades.contains(s);
     return amb(
       nombreEscenes: nombre,
       escenes: {...escenes}..removeWhere((s, _) => !val(s)),
@@ -396,14 +378,14 @@ class EstatEvo {
   }
 
   EstatEvo amb({
+    String? pessebre,
     int? nombreEscenes,
     List<DispositiuEvo>? dispositius,
     Map<int, EscenaEvo>? escenes,
     Map<IdEstat, ValorsElement>? valors,
     Map<IdEstat, Transicio>? transicions,
   }) => EstatEvo(
-    firmware: firmware,
-    pessebre: pessebre,
+    pessebre: pessebre ?? this.pessebre,
     dispositius: dispositius == null
         ? this.dispositius
         : List.unmodifiable(

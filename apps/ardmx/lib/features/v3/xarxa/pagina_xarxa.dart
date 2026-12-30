@@ -10,21 +10,18 @@ import '../dades/cataleg.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 import '../dades/xarxa.dart';
-import '../escenes/cicle_aturat.dart';
+import '../comunicacio/connexio_rapida.dart';
 import '../escenes/control_element.dart';
 import 'afegir.dart';
 import 'barra_canals.dart';
 import 'fitxa_dispositiu.dart';
 import 'vista.dart';
 
-/// La Xarxa: una pantalla cada vegada, o la llista i el detall [junts].
+/// Els aparells: una pantalla cada vegada, o la llista i el detall [junts].
 class PaginaXarxa extends ConsumerWidget {
-  const PaginaXarxa({super.key, required this.junts, required this.capcalera});
+  const PaginaXarxa({super.key, required this.junts});
 
   final bool junts;
-
-  /// Nom del pessebre i connexió: en un mòbil, només surt a la llista.
-  final Widget capcalera;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,88 +37,52 @@ class PaginaXarxa extends ConsumerWidget {
     final visible = triat ?? (junts ? estat.dispositius.firstOrNull : null);
 
     final detall = switch (vista) {
-      VistaTriaAparell() => const TriaAparell(enrere: TextosV3.xarxa),
+      VistaTriaAparell() => const TriaAparell(enrere: TextosV3.aparells),
       VistaNou(:final model) => NouDispositiu(model, key: ValueKey(model.codi)),
-      VistaElement(:final id) when estat.element(id) != null => EntradaEscenes(
-        key: const Key('element'),
-        cancella: ref.read(vistaXarxaProvider.notifier).enrere,
-        child: PaginaElement(
-          id,
-          enrere: triat!.nomVisible,
-          onEnrere: () => _deixa(
-            context,
-            ref,
-            ref.read(vistaXarxaProvider.notifier).enrere,
+      VistaElement(:final id) when estat.element(id) != null =>
+        AmbConnexioRapida(
+          key: const Key('element'),
+          child: PaginaElement(
+            id,
+            enrere: triat!.nomVisible,
+            onEnrere: ref.read(vistaXarxaProvider.notifier).enrere,
           ),
         ),
-      ),
       _ when visible != null => FitxaDispositiu(
         visible,
         key: ValueKey(visible.numero),
-        enrere: junts ? null : TextosV3.xarxa,
+        enrere: junts ? null : TextosV3.aparells,
       ),
       _ => null,
     };
     if (junts) {
-      return Column(
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: capcalera,
-          ),
-          Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 330,
-                  child: _llista(context, ref, estat, visible, vista),
-                ),
-                Expanded(child: detall ?? const SizedBox()),
-              ],
-            ),
-          ),
+          SizedBox(width: 330, child: _llista(ref, estat, visible, vista)),
+          Expanded(child: detall ?? const SizedBox()),
         ],
       );
     }
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: MidesV3.ampladaMaxima),
-        child: detall ?? _llista(context, ref, estat, null, vista, capcalera),
+        child: detall ?? _llista(ref, estat, null, vista),
       ),
     );
   }
 
-  /// Fa [despres], però si hi ha el control d'un llum obert primer ofereix de
-  /// tornar a engegar el cicle.
-  static Future<void> _deixa(
-    BuildContext context,
-    WidgetRef ref,
-    VoidCallback despres,
-  ) async {
-    if (ref.read(vistaXarxaProvider) is VistaElement &&
-        !await surtDEscenes(context, ref)) {
-      return;
-    }
-    if (context.mounted) despres();
-  }
-
   Widget _llista(
-    BuildContext context,
     WidgetRef ref,
     EstatEvo estat,
     DispositiuEvo? triat,
-    VistaXarxa vista, [
-    Widget? capcalera,
-  ]) {
+    VistaXarxa vista,
+  ) {
     final control = ref.read(vistaXarxaProvider.notifier);
     final ple = estat.primerNumeroLliure == null;
     return ListView(
       padding: const EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24),
       children: [
-        ?capcalera,
-        const Text(TextosV3.xarxa, style: EstilsV3.titol),
-        const SizedBox(height: 14),
         BarraCanals(estat),
         const SizedBox(height: 18),
         if (estat.dispositius.isEmpty)
@@ -137,22 +98,12 @@ class PaginaXarxa extends ConsumerWidget {
                   vista is! VistaTriaAparell &&
                   vista is! VistaNou,
               fletxa: !junts,
-              onTap: () => _deixa(
-                context,
-                ref,
-                () => control.obre(VistaDispositiu(d.numero)),
-              ),
+              onTap: () => control.obre(VistaDispositiu(d.numero)),
             ),
           ),
         const SizedBox(height: 8),
         FilledButton.icon(
-          onPressed: ple
-              ? null
-              : () => _deixa(
-                  context,
-                  ref,
-                  () => control.obre(const VistaTriaAparell()),
-                ),
+          onPressed: ple ? null : () => control.obre(const VistaTriaAparell()),
           icon: const Icon(Icons.add),
           label: const Text(TextosV3.afegeixDispositiu),
         ),

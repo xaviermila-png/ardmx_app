@@ -14,20 +14,18 @@ import 'peces_escenes.dart';
 import 'tria_escena.dart';
 
 /// El control d'un element a pantalla sencera, amb les escenes a dalt. És el
-/// mateix des d'Escenes i des de la Xarxa.
+/// mateix des d'Escenes i des d'Aparells.
 class PaginaElement extends StatelessWidget {
   const PaginaElement(
     this.id, {
     super.key,
     required this.enrere,
     required this.onEnrere,
-    this.capcalera,
   });
 
   final IdElement id;
   final String enrere;
   final VoidCallback onEnrere;
-  final Widget? capcalera;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -36,7 +34,6 @@ class PaginaElement extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24),
         children: [
-          ?capcalera,
           BotoEnrere(enrere, onPressed: onEnrere),
           const SizedBox(height: 8),
           const TriaEscena(),

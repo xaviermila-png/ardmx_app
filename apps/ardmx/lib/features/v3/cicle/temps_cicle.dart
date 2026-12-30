@@ -71,8 +71,7 @@ class _VigilaCicleState extends ConsumerState<VigilaCicle> {
     if (_preguntant ||
         !mounted ||
         (app != null && app != AppLifecycleState.resumed) ||
-        !ref.read(sessioEvoProvider).potCanviar ||
-        !ref.read(sessioEvoProvider).estat.teCicle) {
+        !ref.read(sessioEvoProvider).potCanviar) {
       return;
     }
     _preguntant = true;

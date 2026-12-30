@@ -17,13 +17,17 @@ String identitat(String tipus, String firmware, {String mes = ''}) =>
 
 void main() {
   test('quines pantalles toquen a cada EVO', () {
-    EvoScreens q(int? v, int? e) => evoScreens(majorVersion: v, maxScenes: e);
-    expect(q(null, null), EvoScreens.v2);
-    expect(q(2, null), EvoScreens.v2);
-    expect(q(2, 8), EvoScreens.v2);
-    expect(q(3, null), EvoScreens.needsFirmwareUpdate);
-    expect(q(3, 8), EvoScreens.v3);
-    expect(q(4, 8), EvoScreens.v3);
+    EvoScreens q(int? v, int? m, int? e) =>
+        evoScreens(majorVersion: v, minorVersion: m, maxScenes: e);
+    expect(q(null, null, null), EvoScreens.v2);
+    expect(q(2, 2, null), EvoScreens.v2);
+    expect(q(2, 2, 8), EvoScreens.v2);
+    expect(q(3, 0, null), EvoScreens.needsFirmwareUpdate);
+    expect(q(3, 0, 8), EvoScreens.needsFirmwareUpdate);
+    expect(q(3, 1, 8), EvoScreens.needsFirmwareUpdate);
+    expect(q(3, 2, 8), EvoScreens.v3);
+    expect(q(3, 10, 8), EvoScreens.v3);
+    expect(q(4, 0, 8), EvoScreens.v3);
   });
 
   test('llista i detall junts només amb prou amplada i prou alçada', () {
@@ -62,7 +66,9 @@ void main() {
   ) async {
     await obreApp(
       tester,
-      EvoSimulat(identitat: identitat('ARDMX_EVO', '3.0.0')),
+      EvoSimulat(
+        identitat: identitat('ARDMX_EVO', '3.1.0', mes: ',"escenes_max":8'),
+      ),
     );
     expect(find.text("Cal actualitzar l'EVO"), findsOneWidget);
     await tester.tap(find.text("D'acord"));

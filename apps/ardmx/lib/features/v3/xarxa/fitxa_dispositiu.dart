@@ -113,8 +113,7 @@ class FitxaDispositiu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessio = ref.watch(sessioEvoProvider);
     final aparell = d.aparell;
-    final ambProva =
-        sessio.estat.teProvaIEscenes && (aparell?.admetProva ?? false);
+    final ambProva = aparell?.admetProva ?? false;
     final menu = PopupMenuButton<void>(
       tooltip: TextosV3.mesOpcions,
       icon: const Icon(Icons.more_vert),

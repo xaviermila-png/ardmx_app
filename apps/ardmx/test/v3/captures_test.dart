@@ -126,71 +126,93 @@ void main() {
         await espera(tester);
       }
 
-      final evo = _exemple();
+      final evo = _exemple()..respon('V88=desat');
       final bluetooth = await obreApp(tester, evo);
-      Future<void> pessebre(String nom, List<String> ordres) async {
+      Future<void> menu(String nom, List<String> ordres) async {
         ordres.forEach(evo.respon);
         await espera(tester);
         await espera(tester);
         await captura(tester, '${aparell}_$nom');
       }
 
-      await pessebre('21_pessebre_sense_triar', ['V88=desat']);
+      await menu('1_menu_sense_triar', []);
       evo
         ..respon('V88=final|1')
         ..respon('V88=1')
         ..fase = 4
         ..tempsFase = 20;
-      await pessebre('22_pessebre_cicle', []);
-      await pessebre('23_pessebre_polsador', ['V88=0', 'V88=final|2']);
-      await pessebre('24_pessebre_fixa', ['V88=final|3|3']);
-      await pessebre('25_pessebre_configurant', ['V88=final|1', 'V85=2']);
+      await menu('2_menu_automatic', []);
+      await menu('3_menu_manual', ['V88=0', 'V88=final|2']);
+      await menu('4_menu_escena', ['V88=final|3|3']);
+      await toca(find.text('Configuració'));
+      await captura(tester, '${aparell}_5_configuracio');
+      await toca(find.text('Eines'));
+      await captura(tester, '${aparell}_6_eines');
+      await enrere();
+      await toca(find.text('Paràmetres'));
+      await captura(tester, '${aparell}_7_parametres');
+      if (aparell == 'mobil') {
+        for (var i = 0; i < 3; i++) {
+          await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+          await espera(tester);
+        }
+        await captura(tester, '${aparell}_8_parametres_final');
+      }
+      await enrere();
       await toca(find.text('Cicle'));
-      await pessebre('26_cicle_aturat', ['V88=0', 'V88=final|3|3']);
+      await captura(tester, '${aparell}_9_cicle_aturat');
       evo
         ..respon('V88=1')
         ..fase = 2
         ..tempsFase = 150;
-      await pessebre('27_cicle_prova', []);
-      if (aparell == 'mobil') {
-        await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await menu('10_cicle_en_marxa', []);
+      await enrere();
+      await toca(find.text('Escenes'));
+      await toca(find.text('2 Capvespre'));
+      await captura(tester, '${aparell}_11_escenes');
+      Finder cercle(String nom) =>
+          find.byWidgetPredicate((w) => w is CercleLlum && w.nom == nom);
+      await toca(cercle('Entrada'));
+      await captura(tester, '${aparell}_12_control');
+      if (aparell == 'mobil') await enrere();
+      for (final l in find.byType(ListView).evaluate().toList()) {
+        final r = tester.getRect(find.byWidget(l.widget));
+        await tester.dragFrom(
+          Offset(r.left + 6, r.center.dy),
+          const Offset(0, 3000),
+        );
         await espera(tester);
-        await captura(tester, '${aparell}_28_quant_dura');
-        await tester.drag(find.byType(ListView).last, const Offset(0, 3000));
       }
-      await toca(find.text('20 s').first);
-      await captura(tester, '${aparell}_29_escriu_durada');
+      await toca(find.byTooltip('Afegeix una escena'));
+      await captura(tester, '${aparell}_13_afegeix_escena');
       await toca(find.text('Cancel·la'));
-      evo
-        ..respon('V88=0')
-        ..respon('V88=final|1')
-        ..respon('V85=2');
-      await toca(find.text('Xarxa'));
-      await captura(tester, '${aparell}_1_xarxa');
-      await toca(find.text('Afegeix un dispositiu'));
-      await captura(tester, '${aparell}_2_quin_aparell');
+      await enrere();
+      await toca(find.text('Aparells'));
+      await captura(tester, '${aparell}_14_aparells');
+      await toca(find.text('Afegeix un aparell'));
+      await captura(tester, '${aparell}_15_quin_aparell');
       await toca(find.text('Descodificador de 12 canals').last);
-      await captura(tester, '${aparell}_3_nou_descodificador');
+      await captura(tester, '${aparell}_16_nou_descodificador');
       await tester.enterText(find.widgetWithText(TextField, '29'), '20');
       await espera(tester);
-      await captura(tester, '${aparell}_4_adreca_ocupada');
+      await captura(tester, '${aparell}_17_adreca_ocupada');
       await enrere();
       await toca(find.text('Focus RGBW'));
-      await captura(tester, '${aparell}_5_nou_focus');
+      await captura(tester, '${aparell}_18_nou_focus');
       await enrere();
       await enrere();
       await toca(find.text('Llums de la cova').first);
-      await captura(tester, '${aparell}_6_descodificador');
+      await captura(tester, '${aparell}_19_descodificador');
       await toca(find.text('3 llums').at(1));
-      await captura(tester, '${aparell}_7_separa');
+      await captura(tester, '${aparell}_20_separa');
       await toca(find.text('Cancel·la'));
       await toca(find.text('Tira RGB').first);
-      await captura(tester, '${aparell}_8_ajunta');
+      await captura(tester, '${aparell}_21_ajunta');
       await toca(find.text('Cancel·la'));
       await tester.drag(find.byType(ListView).last, const Offset(0, 900));
       await espera(tester);
       await toca(find.text('Prova').first);
-      await captura(tester, '${aparell}_9_prova');
+      await captura(tester, '${aparell}_22_prova');
       await tester.pump(const Duration(seconds: 4));
       await tester.drag(find.byType(ListView).last, const Offset(0, 900));
       await espera(tester);
@@ -199,59 +221,21 @@ void main() {
       await tester.pump();
       FocusManager.instance.primaryFocus?.unfocus();
       await espera(tester);
-      await captura(tester, '${aparell}_10_canvia_adreca');
+      await captura(tester, '${aparell}_23_canvia_adreca');
       await toca(find.text('Cancel·la'));
       await tester.drag(find.byType(ListView).last, const Offset(0, 900));
       await espera(tester);
       await toca(find.byTooltip('Més opcions'));
-      await toca(find.text('Treu el dispositiu'));
-      await captura(tester, '${aparell}_11_treu');
+      await toca(find.text('Treu l’aparell'));
+      await captura(tester, '${aparell}_24_treu');
       await toca(find.text('Cancel·la'));
       if (aparell == 'mobil') await enrere();
       await toca(find.text('Focus de la dreta').first);
-      await captura(tester, '${aparell}_12_focus');
+      await captura(tester, '${aparell}_25_focus');
 
-      // Per la vora, que al mig hi ha la roda i els controls.
-      Future<void> llista(double dy) async {
-        for (final l in find.byType(ListView).evaluate().toList()) {
-          final r = tester.getRect(find.byWidget(l.widget));
-          await tester.dragFrom(Offset(r.left + 6, r.center.dy), Offset(0, dy));
-          await espera(tester);
-        }
-      }
-
-      Finder cercle(String nom) =>
-          find.byWidgetPredicate((w) => w is CercleLlum && w.nom == nom);
-      if (aparell == 'mobil') await enrere();
-      evo.respon('V88=desat');
-      await toca(find.text('Escenes'));
-      await captura(tester, '${aparell}_14_avis_cicle');
-      await toca(find.text('Continua'));
-      await toca(find.text('2 Capvespre'));
-      await llista(3000);
-      await captura(tester, '${aparell}_15_escenes');
-      await toca(cercle('Entrada'));
-      await llista(3000);
-      await captura(tester, '${aparell}_16_control');
-      if (aparell == 'mobil') {
-        await llista(-3000);
-        await captura(tester, '${aparell}_17_transicio');
-        await llista(3000);
-      }
-      await toca(find.byTooltip('Afegeix una escena'));
-      await captura(tester, '${aparell}_18_afegeix_escena');
-      await toca(find.text('Cancel·la'));
-      if (aparell == 'mobil') await enrere();
-      await toca(find.text('Xarxa'));
-      await captura(tester, '${aparell}_19_torna_a_engegar');
-      await toca(find.text('Engega’l'));
-      await toca(find.text('Llums de la cova').first);
-      await toca(cercle('Entrada'));
-      await toca(find.text('Continua'));
-      await captura(tester, '${aparell}_20_control_des_de_la_xarxa');
       bluetooth.cau();
       await espera(tester);
-      await captura(tester, '${aparell}_13_connexio_tallada');
+      await captura(tester, '${aparell}_26_connexio_tallada');
       debugDisableShadows = true;
     });
   }

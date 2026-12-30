@@ -29,14 +29,9 @@ class ControlElementObert extends Notifier<IdElement?> {
 }
 
 class PaginaEscenes extends ConsumerWidget {
-  const PaginaEscenes({
-    super.key,
-    required this.junts,
-    required this.capcalera,
-  });
+  const PaginaEscenes({super.key, required this.junts});
 
   final bool junts;
-  final Widget capcalera;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,64 +47,45 @@ class PaginaEscenes extends ConsumerWidget {
           key: ValueKey(triat),
           enrere: TextosV3.totsElsLlums,
           onEnrere: () => control.obre(null),
-          capcalera: capcalera,
         );
       }
       return Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: MidesV3.ampladaMaxima),
-          child: _llista(context, ref, null, capcalera),
+          child: _llista(context, ref, null),
         ),
       );
     }
     final visible = triat ?? estat.elements.firstOrNull?.id;
-    return Column(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: capcalera,
-        ),
+        Expanded(child: _llista(context, ref, visible)),
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _llista(context, ref, visible, null)),
-              Expanded(
-                child: visible == null
-                    ? const SizedBox()
-                    : ListView(
-                        key: ValueKey(visible),
-                        padding: const EdgeInsets.fromLTRB(
-                          MidesV3.marge,
-                          8,
-                          MidesV3.marge,
-                          24,
-                        ),
-                        children: [ControlElement(visible)],
-                      ),
-              ),
-            ],
-          ),
+          child: visible == null
+              ? const SizedBox()
+              : ListView(
+                  key: ValueKey(visible),
+                  padding: const EdgeInsets.fromLTRB(
+                    MidesV3.marge,
+                    8,
+                    MidesV3.marge,
+                    24,
+                  ),
+                  children: [ControlElement(visible)],
+                ),
         ),
       ],
     );
   }
 
-  Widget _llista(
-    BuildContext context,
-    WidgetRef ref,
-    IdElement? triat,
-    Widget? capcalera,
-  ) {
+  Widget _llista(BuildContext context, WidgetRef ref, IdElement? triat) {
     final sessio = ref.watch(sessioEvoProvider);
     final estat = sessio.estat;
     final ambLlums = estat.dispositius.where((d) => d.elements.isNotEmpty);
     return ListView(
       padding: const EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24),
       children: [
-        ?capcalera,
-        const Text(TextosV3.escenes, style: EstilsV3.titol),
-        const SizedBox(height: 10),
         const TriaEscena(),
         if (ambLlums.isEmpty)
           const Padding(

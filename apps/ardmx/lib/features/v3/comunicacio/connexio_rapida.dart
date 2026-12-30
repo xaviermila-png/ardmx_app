@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/bluetooth/bluetooth_connection_service.dart';
@@ -53,3 +53,33 @@ final connexioRapidaProvider = Provider.autoDispose<ConnexioRapida>((ref) {
   });
   return rapida;
 });
+
+/// Mentre és a la pantalla demana la connexió ràpida, perquè el llum segueixi
+/// el dit.
+class AmbConnexioRapida extends ConsumerStatefulWidget {
+  const AmbConnexioRapida({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<AmbConnexioRapida> createState() => _AmbConnexioRapidaState();
+}
+
+class _AmbConnexioRapidaState extends ConsumerState<AmbConnexioRapida> {
+  late final VoidCallback _deixa;
+
+  @override
+  void initState() {
+    super.initState();
+    _deixa = ref.read(connexioRapidaProvider).demana();
+  }
+
+  @override
+  void dispose() {
+    _deixa();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

@@ -6,6 +6,7 @@ import '../comu/colors.dart';
 import '../comu/estils.dart';
 import '../comu/mides.dart';
 import '../comu/textos.dart';
+import '../comunicacio/errors.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 import 'botons_cicle.dart';
@@ -13,29 +14,33 @@ import 'franges.dart';
 import 'quant_dura.dart';
 import 'temps_cicle.dart';
 
+/// Provar el cicle i posar quant dura. Quan la prova s'acaba, l'EVO torna a
+/// configurar: vegeu [ControlSessio.tornaAConfigurar].
 class PaginaCicle extends ConsumerWidget {
-  const PaginaCicle({super.key, required this.junts, required this.capcalera});
+  const PaginaCicle({super.key, required this.junts});
 
   final bool junts;
-  final Widget capcalera;
+
+  static Future<void> _reprenConfigurar(ControlSessio control) async {
+    try {
+      await control.tornaAConfigurar();
+    } on ErrorComunicacio {
+      // Es torna a provar a la propera resposta de l'EVO.
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessio = ref.watch(sessioEvoProvider);
     final cicle = sessio.cicle;
     const marge = EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24);
-    const titol = Text(TextosV3.cicle, style: EstilsV3.titol);
-    if (cicle == null) {
-      return ListView(
-        padding: marge,
-        children: [
-          capcalera,
-          titol,
-          const SizedBox(height: 14),
-          const Text(TextosV3.calFirmware, style: EstilsV3.text),
-        ],
-      );
-    }
+    ref.listen(sessioEvoProvider.select((s) => s.cicle), (_, c) {
+      if (!c.girant &&
+          c.configurant == 0 &&
+          ref.read(sessioEvoProvider).potCanviar) {
+        _reprenConfigurar(ref.read(sessioEvoProvider.notifier));
+      }
+    });
     Widget seccio(String text, Widget fill) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
@@ -77,9 +82,6 @@ class PaginaCicle extends ConsumerWidget {
                 child: ListView(
                   padding: marge,
                   children: [
-                    capcalera,
-                    titol,
-                    const SizedBox(height: 14),
                     for (final x in [...com, ?quant]) ...[
                       x,
                       const SizedBox(height: 22),
@@ -92,9 +94,6 @@ class PaginaCicle extends ConsumerWidget {
           return ListView(
             padding: marge,
             children: [
-              capcalera,
-              titol,
-              const SizedBox(height: 14),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 28,
@@ -141,17 +140,11 @@ class _TargetaCicle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            cicle.configurant > 0
-                ? TextosV3.estasConfigurant
-                : switch (cicle.marxa) {
-                    MarxaCicle.engegat => TextosV3.engegat,
-                    MarxaCicle.pausa => TextosV3.enPausa,
-                    MarxaCicle.esperaPolsador => TextosV3.esperaPolsador,
-                    MarxaCicle.aturat => TextosV3.aturat,
-                  },
-            style: const TextStyle(fontSize: 14, color: Color(0xFF4A4458)),
-          ),
+          Text(switch (cicle.marxa) {
+            MarxaCicle.engegat => TextosV3.engegat,
+            MarxaCicle.pausa => TextosV3.enPausa,
+            _ => TextosV3.aturat,
+          }, style: const TextStyle(fontSize: 14, color: Color(0xFF4A4458))),
           ValueListenableBuilder(
             valueListenable: posicio,
             builder: (_, p, _) => Wrap(
@@ -175,16 +168,16 @@ class _TargetaCicle extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          BotonsCicle(cicle, textEngega: TextosV3.engega),
-          if (unaSola || cicle.escenaFixa > 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              unaSola
-                  ? TextosV3.cicleUnaEscena
-                  : TextosV3.esProva(sessio.etiquetaEscena(cicle.escenaFixa)),
-              style: EstilsV3.petit.copyWith(color: ColorsV3.moratFosc),
-            ),
-          ],
+          BotonsCicle(cicle),
+          const SizedBox(height: 10),
+          Text(
+            unaSola
+                ? TextosV3.cicleUnaEscena
+                : cicle.desat == QueHaDeFer.noTriat
+                ? TextosV3.esProvaNoTriat
+                : TextosV3.esProva,
+            style: EstilsV3.petit.copyWith(color: ColorsV3.moratFosc),
+          ),
         ],
       ),
     );

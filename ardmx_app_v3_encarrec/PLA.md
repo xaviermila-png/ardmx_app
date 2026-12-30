@@ -55,19 +55,24 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - **Més opcions:** estrobo, canals sense determinar i els valors que surten pel DMX.
 - **Transició:** la franja fa servir els mateixos càlculs enters que el firmware (`dades/corbes.dart`), comparats amb 20.000 punts del firmware executat al PC (`test/v3/firmware/genera_corbes.py`).
 - **Afegir una escena:** copia l'anterior, comença en negre, o recupera la que es va treure (si l'EVO encara la guarda). L'escena s'omple abans d'afegir-la: si es talla a mitges, no s'ha afegit.
-- **Cicle sense V88 (firmware 3.1):** l'estat es llegeix amb V10 i V11, i es torna a engegar amb V11 (automàtic o polsador) o V50, V13 i V12 (engegat des de l'app).
-- V85 també desactiva el polsador: s'avisa igual, i en sortir s'ofereix tornar-lo a activar.
-- Si es tria «Deixa-ho parat», no es torna a preguntar fins a desconnectar.
 - La connexió ràpida es manté mentre es configura una escena, des de totes dues entrades.
 
-## Pessebre i Cicle (pas 4, fets; pendents de provar amb l'EVO)
-- **Pessebre** (`pessebre/`) és la primera secció i la que s'obre. Obrir l'app només pregunta: no canvia res del que fa l'EVO.
-- Triar «Cicle automàtic» també l'engega (`V88=final|1` i després `V88=desat`). Triar «Cicle amb polsador» amb el cicle en marxa deixa acabar la volta.
-- Triar «Una escena fixa» comença per l'escena que es veu.
-- **En sortir d'Escenes** (`escenes/cicle_aturat.dart`) s'ofereix el que hi ha desat, sigui quina sigui de les tres opcions. Si ja es veu l'escena fixa, hi torna sense preguntar. Si no s'ha triat res, no es pregunta.
-- **Temps:** es pregunta `V88=?` cada segon només a Pessebre i a Cicle, i entremig el temps avança sol (`cicle/temps_cicle.dart`).
-- **Durades:** els botons van de segon en segon, i de dècima en dècima per sota d'un segon. Tocant el número s'escriu.
-- **Amb un firmware 3.1**, Xarxa i Escenes van com abans, i Pessebre i Cicle diuen que cal actualitzar.
+## Navegació com la de la Store (pas 1 de `navegacio_store/`, fet; pendent de provar amb l'EVO)
+Substitueix la secció Pessebre, el menú de quatre seccions i els avisos en entrar i sortir d'Escenes.
+- **Menú Principal** (`menu/`): és el que s'obre. Mirar-lo no canvia res. El botó marcat surt del que diu `V88=?`. «Automàtic» també engega el cicle (`V88=final|1` i `V88=desat`); «Manual» amb el cicle en marxa deixa acabar la volta.
+- **Configuració** (`configuracio/`): en entrar envia `V85` amb l'escena que es veu, i en tornar al menú, `V88=desat`. Moure's per dins no surt de configurar.
+- **En connectar**, si l'EVO ja configurava, s'obre Configuració.
+- **Cicle:** engegar-lo deixa de configurar; en aturar-lo, en acabar la volta o en sortir de la pantalla es torna a enviar `V85`.
+- **Enrere** al menú torna a la pantalla de connexió sense desconnectar; **Sortir** desconnecta i tanca l'app. Com a la Store.
+- **Eines:** copiar (colors i intensitats) i bescanviar (també els noms) dues escenes. Durades i transicions no es toquen.
+- **Paràmetres:** noms, descripció, cançó, PIN i reset. La cançó i el reset només s'atenen configurant i amb `V50=4`.
+- **Firmware mínim: 3.2.0.** Amb un 3.0 o 3.1 es demana actualitzar.
+- **Temps i durades:** com abans (`cicle/temps_cicle.dart`, `cicle/quant_dura.dart`).
+
+### Falta
+- Pas 2: gràfic de línies a Cicle.
+- Pas 3: exportar i importar, amb un fitxer nou. L'exportació de la Store no desa aparells, llums ni escenes 5-8.
+- Més endavant: events (sons i canals a un segon concret). Els que hi hagi continuen funcionant.
 
 ## Lletra Poppins
 - Va dins de l'app (`assets/fonts/`, amb la llicència OFL) i la fan servir les pantalles v3 (`comu/tema.dart`).
@@ -77,3 +82,4 @@ S'atura al final de cada pas, i el commit es fa quan en Xavier ho ha provat.
 - **La lletra Poppins no es carrega.** Comprovat el 28/12/2026 a la 2.4.1 de la Store: `google_fonts` l'ha de baixar d'internet, però el paquet no té el permís `INTERNET` ni porta la lletra a dins. Surt la lletra del sistema.
 - Correcció proposada: incloure-la dins de l'app, sense demanar permís d'internet. Poppins és més ampla: cal repassar que cap text no quedi tallat.
 - Es corregeix a `main` i després es porta a `v3` amb un merge.
+- **Posar un PIN pot deixar l'app sense resposta.** Vist al codi, no provat: després de `V74` l'EVO no contesta res fins que rep `V73=pin`, i l'app v2 no l'envia. Caldria tornar a connectar. A la v3 ja s'envia.

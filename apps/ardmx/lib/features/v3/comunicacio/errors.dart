@@ -25,7 +25,7 @@ class ErrorEvo extends ErrorComunicacio {
       case 'trepitja':
         final d = estat?.dispositiu(int.tryParse(detall ?? '') ?? 0);
         return d == null
-            ? 'Aquesta adreça trepitja un altre dispositiu.'
+            ? 'Aquesta adreça trepitja un altre aparell.'
             : 'Trepitja «${d.nom}», que ocupa els canals ${d.adreca} a ${d.ultimCanal}.';
       case 'canals' || 'canal':
         return "Aquests canals no són bons: han d'anar de l'1 al $maxCanals.";
@@ -34,7 +34,7 @@ class ErrorEvo extends ErrorComunicacio {
       case 'repetit':
         return 'Hi ha un canal o un atribut repetit.';
       case 'dispositiu':
-        return 'Aquest dispositiu ja no és a l’EVO.';
+        return 'Aquest aparell ja no és a l’EVO.';
       case 'element':
         return 'Aquest llum ja no és a l’EVO.';
       case 'atribut' || 'valor':

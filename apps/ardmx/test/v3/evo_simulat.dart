@@ -38,11 +38,10 @@ class _Canal {
 /// compara amb respostes del firmware de debò). [identitat] permet fer-lo
 /// passar per un altre model.
 class EvoSimulat implements EnllacEvo {
-  EvoSimulat({this.pin = '', this.identitat, this.firmware = '3.2.0'});
+  EvoSimulat({this.pin = '', this.identitat});
 
   String pin;
   String? identitat;
-  String firmware;
   bool autenticat = false;
 
   /// Bytes per paquet cap a l'app: 20 és el pitjor cas.
@@ -140,7 +139,13 @@ class EvoSimulat implements EnllacEvo {
   int escenaVista = 1;
   final _durades = List.filled(16, 50);
   final _noms = List.filled(8, '');
-  String pessebre = '';
+  String pessebre = '', descripcio = '', nomBluetooth = 'ARDMXEVO_V3';
+
+  /// Vegades que s'ha reiniciat pel nom Bluetooth, i que s'ha fet un reset.
+  int reinicis = 0, resets = 0;
+
+  /// Com ho fa sonar de debò: la cançó només s'atén amb Paràmetres obert.
+  int canco = 0;
 
   static int _enter(String t, [int xifres = 3]) =>
       RegExp('^[0-9]{1,$xifres}\$').hasMatch(t) ? int.parse(t) : -1;
@@ -193,7 +198,7 @@ class EvoSimulat implements EnllacEvo {
     }
   }
 
-  final _v = <int, double>{};
+  final _v = <int, double>{16: 20};
 
   String? _numero(int v, String x) {
     if (x == '?') {
@@ -201,11 +206,17 @@ class EvoSimulat implements EnllacEvo {
         9 => escenaVista,
         10 => fase,
         11 => mode,
+        0 => canco,
         _ => _v[v] ?? 0,
       };
       return '!V${v.toString().padLeft(2, '0')}=${n.toStringAsFixed(2)}\$';
     }
     _v[v] = double.tryParse(x) ?? 0;
+    // Vegeu ConfiguracioParametres().
+    if (mode == 7 && _v[50] == 4) {
+      if (v == 0) canco = _v[0]!.round();
+      if (_v[41] == 1 && _v[42] == 1) _reset();
+    }
     if (v == 11 && _v[v] != mode) {
       _atura();
       mode = desat = _v[v]!.round();
@@ -217,6 +228,26 @@ class EvoSimulat implements EnllacEvo {
       if (fase == 1) configurant = false;
     }
     return null;
+  }
+
+  void _reset() {
+    resets++;
+    _d.clear();
+    for (final c in _c) {
+      c.buida();
+    }
+    _numeroCanals = 102;
+    _escenes = 4;
+    _durades.fillRange(0, 16, 50);
+    _noms.fillRange(0, 8, '');
+    pessebre = descripcio = '';
+    canco = 0;
+    _v
+      ..[16] = 20
+      ..[41] = 0
+      ..[42] = 0;
+    if (_fixa > 4) desat = 3;
+    if (configurant) escenaVista = 1;
   }
 
   void _atura() {
@@ -369,8 +400,27 @@ class EvoSimulat implements EnllacEvo {
     switch (v) {
       case 64:
         return identitat ??
-            '{"tipus":"ARDMX_EVO","firmware":"$firmware","num_canals_max":510,'
+            '{"tipus":"ARDMX_EVO","firmware":"3.2.0","num_canals_max":510,'
                 '"pin":${pin.isNotEmpty},"escenes_max":8,"dispositius_max":32}';
+      case 63:
+        if (x != '?') {
+          nomBluetooth = x;
+          reinicis++;
+          reinicia();
+        }
+        return nomBluetooth;
+      case 69:
+        if (x != '?') descripcio = _net(x, 384);
+        return descripcio;
+      case 74:
+        pin = x;
+        autenticat = false;
+        return 'OK';
+      case 75:
+        pin = '';
+        return 'OK';
+      case 76:
+        return pin;
       case 68:
         if (x != '?') pessebre = _net(x, 96);
         return pessebre;
@@ -397,11 +447,11 @@ class EvoSimulat implements EnllacEvo {
         configurant = true;
         _atura();
         return '$e';
-      case 88 when _te31 && !firmware.startsWith('3.1'):
+      case 88:
         return _v88(x);
-      case 87 when _te31:
+      case 87:
         return _v87(x, c);
-      case 89 when _te31:
+      case 89:
         return _v89(c);
     }
     return null;
@@ -711,8 +761,6 @@ class EvoSimulat implements EnllacEvo {
     }
     return '$n|$e|$t|${_c[el.first].transicions[t - 1].join('|')}';
   }
-
-  bool get _te31 => !firmware.startsWith('3.0');
 
   /// L'element que fa pampallugues, o null.
   (int, int)? provant;

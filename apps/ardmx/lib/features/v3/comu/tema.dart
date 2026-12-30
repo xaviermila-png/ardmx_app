@@ -33,21 +33,14 @@ class TemaV3 {
           borderRadius: const BorderRadius.all(Radius.circular(10)),
           borderSide: BorderSide(color: color, width: gruix),
         );
-    TextStyle seccio(bool triada) => textos.labelMedium!.copyWith(
-      fontSize: 13,
-      fontWeight: triada ? FontWeight.w600 : FontWeight.w500,
-      color: triada ? ColorsV3.morat : ColorsV3.textFluix,
-    );
-    IconThemeData icona(bool triada) => IconThemeData(
-      size: 24,
-      color: triada ? ColorsV3.morat : ColorsV3.textFluix,
-    );
     return base.copyWith(
       textTheme: textos,
       primaryTextTheme: base.primaryTextTheme.apply(fontFamily: lletra),
       appBarTheme: base.appBarTheme.copyWith(
-        titleTextStyle: base.appBarTheme.titleTextStyle?.copyWith(
-          fontFamily: lletra,
+        scrolledUnderElevation: 0,
+        titleTextStyle: textos.titleLarge!.copyWith(
+          fontSize: 21,
+          fontWeight: FontWeight.w500,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -98,25 +91,6 @@ class TemaV3 {
         // El cercle no surt de l'amplada del control: es pot agafar tot.
         overlayShape: RoundSliderOverlayShape(overlayRadius: 10),
         trackShape: RoundedRectSliderTrackShape(),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: ColorsV3.moratFons,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (s) => seccio(s.contains(WidgetState.selected)),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (s) => icona(s.contains(WidgetState.selected)),
-        ),
-      ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: ColorsV3.moratFons,
-        selectedLabelTextStyle: seccio(true),
-        unselectedLabelTextStyle: seccio(false),
-        selectedIconTheme: icona(true),
-        unselectedIconTheme: icona(false),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,

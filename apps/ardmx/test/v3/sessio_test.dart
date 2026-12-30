@@ -2,6 +2,7 @@ import 'package:ardmx/core/bluetooth/bluetooth_connection_service.dart';
 import 'package:ardmx/features/v3/comunicacio/connexio_rapida.dart';
 import 'package:ardmx/features/v3/comunicacio/cua_missatges.dart';
 import 'package:ardmx/features/v3/comunicacio/errors.dart';
+import 'package:ardmx/features/v3/dades/feines_escenes.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
 import 'package:ardmx/features/v3/dades/sessio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,20 +202,6 @@ void main() {
     expect(sessio().valors(tira)!.valors.first, 9);
   });
 
-  test('amb el firmware 3.0 llegeix el mateix, element per element', () async {
-    await llegeixTotes();
-    final amb31 = sessio().estat;
-    expect(evo.rebudes.where((m) => m.startsWith('V82')), isEmpty);
-    evo
-      ..firmware = '3.0.0'
-      ..rebudes.clear();
-    await llegeixTotes();
-    expect(evo.rebudes.where((m) => m.startsWith('V89')), isEmpty);
-    expect(sessio().estat.teProvaIEscenes, isFalse);
-    expect(sessio().estat.valors, amb31.valors);
-    expect(sessio().estat.transicions, amb31.transicions);
-  });
-
   test('una escena que no cap en un tros es llegeix sencera', () async {
     evo.respon('V80=3|101|60|x|Gran');
     for (var e = 1; e <= 60; e++) {
@@ -251,6 +238,115 @@ void main() {
     );
     expect(evo.rebudes, ['V87=1|1']);
     expect(await control().prova(tira.element), const Duration(seconds: 3));
+  });
+
+  group('eines', () {
+    test('copiar posa colors i intensitats, i res més', () async {
+      evo
+        ..respon('V84=2|Nit|70|80')
+        ..respon('V82=1|1|2|R:1|G:2|B:3|I:0')
+        ..respon('V83=1|1|2|1|50|50');
+      await llegeixTotes();
+      await c.read(feinesEscenesProvider).copia(1, 2);
+      while (!sessio().estat.escenaLlegida(2)) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(evo.respon('V82=1|1|2'), r'!V82=1|1|2|R:255|G:100|B:0|I:128$');
+      expect(evo.respon('V83=1|1|2'), r'!V83=1|1|2|1|50|50$');
+      expect(evo.respon('V84=2'), r'!V84=2|Nit|70|80$');
+      expect(evo.respon('V82=1|1|1'), r'!V82=1|1|1|R:255|G:100|B:0|I:128$');
+      expect(
+        sessio().estat.valors[(element: tira.element, escena: 2)],
+        const ValorsElement([255, 100, 0], 128),
+      );
+    });
+
+    test(
+      'bescanviar canvia llums i noms, i dues vegades ho deixa igual',
+      () async {
+        evo
+          ..respon('V84=3|Nit|70|80')
+          ..respon('V82=1|1|3|R:1|G:2|B:3|I:0');
+        await llegeixTotes();
+        String tot() => [
+          for (var s = 1; s <= 3; s++) ...[
+            evo.respon('V84=$s'),
+            for (final e in ['1|1', '1|2', '2|1']) ...[
+              evo.respon('V82=$e|$s'),
+              evo.respon('V83=$e|$s'),
+            ],
+          ],
+        ].join();
+        final abans = tot();
+        final feines = c.read(feinesEscenesProvider);
+        await feines.bescanvia(1, 3);
+        while (!sessio().estat.escenaLlegida(1)) {
+          await Future<void>.delayed(Duration.zero);
+        }
+        expect(evo.respon('V82=1|1|1'), r'!V82=1|1|1|R:1|G:2|B:3|I:0$');
+        expect(evo.respon('V82=1|1|3'), r'!V82=1|1|3|R:255|G:100|B:0|I:128$');
+        expect(evo.respon('V84=1'), r'!V84=1|Nit|100|200$');
+        expect(evo.respon('V84=3'), r'!V84=3|Dia|70|80$');
+        expect(evo.respon('V83=1|1|1'), r'!V83=1|1|1|3|20|80$');
+        expect(sessio().estat.escenes[1]!.nom, 'Nit');
+        await feines.bescanvia(1, 3);
+        expect(tot(), abans);
+      },
+    );
+  });
+
+  group('paràmetres', () {
+    setUp(() async {
+      evo.respon('V88=final|3|2');
+      await llegeixTotes();
+      await control().comencaAConfigurar();
+    });
+
+    test('noms, cançó i volum', () async {
+      await control().posaPessebre('Betlem');
+      await control().posaDescripcio('A l’església');
+      await control().posaCanco(3);
+      await control().posaVolum(7);
+      expect((evo.pessebre, evo.canco), ('Betlem', 3));
+      expect(sessio().estat.pessebre, 'Betlem');
+      expect((sessio().canco, sessio().volum), (3, 7));
+      expect((await control().parametres()).descripcio, 'A l’església');
+      expect(evo.respon('V16=?'), r'!V16=7.00$');
+      expect(evo.respon('V50=?'), r'!V50=0.00$');
+      expect(evo.configurant, isTrue);
+    });
+
+    test('després de posar un PIN es pot continuar', () async {
+      await control().posaPin('1234');
+      expect((await control().parametres()).pin, '1234');
+      await control().posaPin('4321');
+      await control().posaValors(tira, {0: 9});
+      await control().treuPin();
+      expect(evo.pin, '');
+    });
+
+    test('el reset ho esborra un sol cop, i conserva què fa', () async {
+      evo.perd = 1;
+      await control().reset();
+      expect(evo.resets, 1);
+      expect(sessio().fase, FaseSessio.aPunt);
+      expect(sessio().estat.dispositius, isEmpty);
+      expect(sessio().estat.nombreEscenes, 4);
+      expect(sessio().cicle.desat, QueHaDeFer.escenaFixa);
+      expect(evo.respon('V41=?'), r'!V41=0.00$');
+      expect(evo.respon('V42=?'), r'!V42=0.00$');
+      expect(evo.respon('V50=?'), r'!V50=0.00$');
+    });
+
+    test('el nom Bluetooth reinicia l’EVO i desconnecta', () async {
+      await control().posaNomBluetooth('COVA');
+      expect((evo.nomBluetooth, evo.reinicis), ('COVA', 1));
+      await Future<void>.delayed(Duration.zero);
+      expect((sessio().fase, sessio().reiniciant), (FaseSessio.tallada, true));
+      await bluetooth.connect(BluetoothSimulat.aparell);
+      await llegeixTotes();
+      expect((sessio().fase, sessio().reiniciant), (FaseSessio.aPunt, false));
+    });
   });
 
   group('connexió ràpida', () {

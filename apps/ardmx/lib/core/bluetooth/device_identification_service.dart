@@ -15,13 +15,21 @@ enum DeviceType { ardmx4, ardmxEvo, ardmxOne, unknown }
 /// Which screens to open for an ARDMX EVO — see [evoScreens].
 enum EvoScreens { v2, v3, needsFirmwareUpdate }
 
-/// The v3 screens need firmware 3 with `escenes_max` in V64. An early 3.0
-/// without it lacks the messages they use (V83-V85), so the user must update
-/// it. Anything else, including a missing/unparseable version, keeps opening
-/// the v2 screens as always.
-EvoScreens evoScreens({required int? majorVersion, required int? maxScenes}) {
-  if ((majorVersion ?? 0) < 3) return EvoScreens.v2;
-  return (maxScenes ?? 0) > 0 ? EvoScreens.v3 : EvoScreens.needsFirmwareUpdate;
+/// The v3 screens need firmware 3.2 or later, with `escenes_max` in V64: an
+/// earlier 3.x (never released) lacks V88, so the user must update it. Anything
+/// else, including a missing/unparseable version, keeps opening the v2 screens
+/// as always.
+EvoScreens evoScreens({
+  required int? majorVersion,
+  required int? minorVersion,
+  required int? maxScenes,
+}) {
+  final major = majorVersion ?? 0;
+  if (major < 3) return EvoScreens.v2;
+  final recent = major > 3 || (minorVersion ?? 0) >= 2;
+  return recent && (maxScenes ?? 0) > 0
+      ? EvoScreens.v3
+      : EvoScreens.needsFirmwareUpdate;
 }
 
 /// Tells an ARDMX4 (Mega), ARDMX One and ARDMX EVO apart after a connection
@@ -87,11 +95,13 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
     if (json != null) {
       result = _parseType(json);
       requiresPin = _parsePinRequired(json);
-      ardmxOneMajorVersion =
-          result == DeviceType.ardmxOne ? _parseMajorVersion(json) : null;
+      ardmxOneMajorVersion = result == DeviceType.ardmxOne
+          ? _parseMajorVersion(json)
+          : null;
       evoScreensNeeded = result == DeviceType.ardmxEvo
           ? evoScreens(
               majorVersion: _parseMajorVersion(json),
+              minorVersion: _parseMinorVersion(json),
               maxScenes: _parseMaxScenes(json),
             )
           : EvoScreens.v2;
@@ -99,7 +109,8 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
       requiresPin = false;
       ardmxOneMajorVersion = null;
       evoScreensNeeded = EvoScreens.v2;
-      result = (address != null ? await _readCache(address) : null) ??
+      result =
+          (address != null ? await _readCache(address) : null) ??
           _nameFallback(connection.deviceName);
     }
 
@@ -157,7 +168,9 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
     final result = await completer.future
         .timeout(_identifyTimeout, onTimeout: () => null)
         .catchError((Object error) {
-          debugPrint('DeviceIdentificationService: V$index reply error: $error');
+          debugPrint(
+            'DeviceIdentificationService: V$index reply error: $error',
+          );
           return null;
         });
     await subscription.cancel();
@@ -221,6 +234,15 @@ class DeviceIdentificationService extends Notifier<DeviceType?> {
       final firmware = doc['firmware'];
       if (firmware is! String) return null;
       return int.tryParse(firmware.split('.').first);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  int? _parseMinorVersion(String json) {
+    try {
+      final firmware = (jsonDecode(json) as Map<String, dynamic>)['firmware'];
+      return int.tryParse('$firmware'.split('.').elementAtOrNull(1) ?? '');
     } catch (_) {
       return null;
     }

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<title>Escenes: llista i control</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-direction: column; gap: 16px; color: #202124; font-family: Poppins, sans-serif">
+  <sc-if value="{{ potTornar }}" hint-placeholder-val="{{ false }}">
+    <button type="button" onClick="{{ torna }}" style="align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 0; border: 0; background: none; color: #5E35B1; font: 500 15px Poppins, sans-serif; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Tots els llums</button>
+  </sc-if>
+  <sc-if value="{{ veuTitol }}" hint-placeholder-val="{{ true }}"><h1 style="margin: 0; font-size: 30px; line-height: 1.2; font-weight: 600">Escenes</h1></sc-if>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div role="group" aria-label="Escena" style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{ escenes }}" as="x" hint-placeholder-count="3">
+        <button type="button" aria-pressed="{{ x.triada }}" onClick="{{ x.tria }}" style="min-height: 46px; padding: 0 15px; border: 1px solid #5E35B1; border-radius: 23px; background: {{ x.fons }}; color: {{ x.text }}; font: 500 15px Poppins, sans-serif; cursor: pointer">{{ x.nom }}</button>
+      </sc-for>
+      <button type="button" aria-label="Afegeix una escena" style="width: 46px; height: 46px; display: grid; place-items: center; border: 1px dashed #5E35B1; border-radius: 23px; background: #FFFFFF; color: #5E35B1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </div>
+    <p style="margin: 0; font-size: 14px; color: #5F6368">El pessebre ensenya aquesta escena ara mateix.</p>
+  </div>
+  <div style="display: flex; align-items: flex-start; gap: 32px">
+    <sc-if value="{{ veuLlista }}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <sc-for list="{{ grups }}" as="g" hint-placeholder-count="3">
+          <section style="display: flex; flex-direction: column; gap: 8px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #3F2380">{{ g.nom }}</h2>
+            <div style="background: #FFFFFF; border: 1px solid #DDD6EE; border-radius: 14px; overflow: hidden">
+              <sc-for list="{{ g.elements }}" as="e" hint-placeholder-count="4">
+                <div style="display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-top: 1px solid {{ e.linia }}; background: {{ e.fons }}">
+                  <button type="button" aria-label="{{ e.obreText }}" onClick="{{ e.obre }}" style="flex: none; width: 46px; height: 46px; padding: 0; border: 2px solid #FFFFFF; outline: 1px solid #85808F; border-radius: 50%; background: {{ e.surt }}; cursor: pointer"></button>
+                  <label style="flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; font-weight: 500"><span style="display: flex; justify-content: space-between; gap: 8px"><span>{{ e.nom }}</span><span style="font-weight: 400; color: #4A4458">{{ e.pct }}</span></span>
+                    <input type="range" min="0" max="100" value="{{ e.i }}" onChange="{{ e.mou }}" style="width: 100%; height: 32px; margin: 0; accent-color: #5E35B1; cursor: pointer">
+                  </label>
+                </div>
+              </sc-for>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ veuControl }}" hint-placeholder-val="{{ true }}">
+      <section style="flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 18px; background: #FFFFFF; border: 1px solid #DDD6EE; border-radius: 18px">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <div style="display: flex; flex-direction: column"><h2 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600">{{ nom }}</h2><span style="font-size: 14px; color: #5F6368">{{ tipus }}</span></div>
+          <span aria-hidden="true" style="width: 60px; height: 60px; border-radius: 14px; border: 2px solid #FFFFFF; outline: 1px solid #85808F; background: {{ surt }}"></span>
+        </div>
+        <sc-if value="{{ teColor }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 16px">
+            <button type="button" aria-label="Roda de color. També pots triar un dels colors de sota." onPointerDown="{{ agafa }}" onPointerMove="{{ arrossega }}" style="position: relative; width: 240px; height: 240px; padding: 0; border: 0; border-radius: 50%; touch-action: none; cursor: crosshair; background: radial-gradient(closest-side, #FFFFFF, rgba(255,255,255,0)), conic-gradient(#FF0000, #FFFF00, #00FF00, #00FFFF, #0000FF, #FF00FF, #FF0000)"><span style="position: absolute; left: {{ px }}; top: {{ py }}; width: 34px; height: 34px; margin: -17px 0 0 -17px; box-sizing: border-box; border: 4px solid #FFFFFF; border-radius: 50%; box-shadow: 0 0 0 1.5px #202124; background: {{ color }}; pointer-events: none"></span></button>
+            <div role="group" aria-label="Colors preparats" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: 100%">
+              <sc-for list="{{ preparats }}" as="p" hint-placeholder-count="5">
+                <button type="button" onClick="{{ p.tria }}" style="min-height: 62px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: none; color: #4A4458; font: 500 13px Poppins, sans-serif; cursor: pointer"><span style="width: 34px; height: 34px; border-radius: 50%; border: 1px solid #85808F; box-sizing: border-box; background: {{ p.color }}" aria-hidden="true"></span>{{ p.nom }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; font-weight: 600"><span style="display: flex; justify-content: space-between"><span>Intensitat</span><span style="font-size: 20px">{{ pct }}</span></span>
+          <input type="range" min="0" max="100" value="{{ i }}" onChange="{{ mouI }}" style="width: 100%; height: 44px; margin: 0; accent-color: #5E35B1; cursor: pointer">
+        </label>
+        <sc-if value="{{ teBlanc }}" hint-placeholder-val="{{ false }}">
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; font-weight: 600"><span style="display: flex; justify-content: space-between"><span>Blanc</span><span style="font-size: 20px">{{ pctW }}</span></span>
+            <input type="range" min="0" max="100" value="{{ w }}" onChange="{{ mouW }}" style="width: 100%; height: 44px; margin: 0; accent-color: #5E35B1; cursor: pointer">
+          </label>
+        </sc-if>
+        <p style="margin: 0; font-size: 14px; color: #5F6368">{{ dmx }}</p>
+        <div style="display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: 1px solid #DDD6EE">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><h3 style="margin: 0; font-size: 18px; font-weight: 600">{{ cap }}</h3><span style="font-size: 14px; color: #5F6368">{{ dura }}</span></div>
+          <sc-if value="{{ canvia }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <div role="img" aria-label="Com canvia el llum durant la transició" style="height: 40px; border-radius: 10px; border: 1px solid #85808F; background: {{ tira }}"></div>
+              <div role="group" aria-label="Tipus de transició" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #EFEAFB; border-radius: 12px">
+                <sc-for list="{{ corbes }}" as="k" hint-placeholder-count="4">
+                  <button type="button" aria-pressed="{{ k.triada }}" onClick="{{ k.tria }}" style="min-height: 46px; padding: 0 2px; border: 0; border-radius: 9px; background: {{ k.fons }}; color: {{ k.text }}; font: 500 13px Poppins, sans-serif; cursor: pointer">{{ k.nom }}</button>
+                </sc-for>
+              </div>
+              <label style="display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 500"><span style="display: flex; justify-content: space-between"><span>{{ txtIni }}</span><span>{{ sIni }}</span></span>
+                <input type="range" min="0" max="100" value="{{ ini }}" onChange="{{ mouIni }}" style="width: 100%; height: 40px; margin: 0; accent-color: #5E35B1; cursor: pointer">
+              </label>
+              <sc-if value="{{ teFi }}" hint-placeholder-val="{{ true }}">
+                <label style="display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 500"><span style="display: flex; justify-content: space-between"><span>Acaba</span><span>{{ sFi }}</span></span>
+                  <input type="range" min="0" max="100" value="{{ fi }}" onChange="{{ mouFi }}" style="width: 100%; height: 40px; margin: 0; accent-color: #5E35B1; cursor: pointer">
+                </label>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ igual }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 15px; line-height: 1.45; color: #4A4458">No canvia: a les dues escenes està igual, i no li cal cap transició.</p></sc-if>
+        </div>
+      </section>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"vista":{"editor":"enum","options":["mobil","ample"],"default":"ample"},"obert":{"editor":"text","default":""},"$preview":{"width":900,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // [nom, dispositiu, tipus, valors per escena: to, saturacio, intensitat, blanc]
+    this.E = [
+      ['Foc', 0, 'llum', [0, 0, 20, 0], [0, 0, 70, 0], [0, 0, 100, 0]],
+      ['Torxa', 0, 'llum', [0, 0, 0, 0], [0, 0, 45, 0], [0, 0, 80, 0]],
+      ['Habitació', 0, 'llum', [0, 0, 0, 0], [0, 0, 30, 0], [0, 0, 55, 0]],
+      ['Entrada', 0, 'rgb', [40, 0.25, 90, 0], [26, 0.92, 65, 0], [230, 0.9, 15, 0]],
+      ['Celler', 0, 'rgb', [38, 0.4, 40, 0], [30, 0.85, 50, 0], [28, 0.9, 35, 0]],
+      ['Ambient', 0, 'rgb', [45, 0.15, 100, 0], [18, 0.8, 55, 0], [235, 0.95, 12, 0]],
+      ['Focus dreta', 1, 'rgbw', [45, 0.2, 100, 80], [22, 0.85, 60, 10], [228, 0.9, 20, 0]],
+      ['Cel de dalt', 2, 'rgb', [205, 0.6, 100, 0], [275, 0.7, 45, 0], [238, 1, 18, 0]],
+      ['Horitzó', 2, 'rgb', [195, 0.35, 100, 0], [14, 0.95, 85, 0], [250, 0.85, 14, 0]],
+      ['Lluna', 2, 'rgb', [220, 0.1, 0, 0], [220, 0.1, 15, 0], [220, 0.12, 70, 0]],
+      ['Muntanya', 2, 'rgb', [90, 0.35, 70, 0], [330, 0.6, 30, 0], [240, 0.8, 10, 0]]
+    ];
+    const n = this.E.findIndex((e) => e[0] === (props.obert ?? ''));
+    this.state = { esc: 1, sel: n, val: [0, 1, 2].map((s) => this.E.map((e) => e[3 + s].slice())),
+      tr: [0, 1, 2].map((s) => this.E.map((e, j) => ({ '1,3': { c: 2, a: 20, b: 80 }, '0,0': { c: 1, a: 0, b: 100 }, '1,2': { c: 3, a: 50, b: 50 }, '0,7': { c: 0, a: 0, b: 60 }, '0,8': { c: 0, a: 40, b: 100 }, '1,9': { c: 0, a: 50, b: 100 } })[s + ',' + j] || { c: 0, a: 0, b: 100 })) };
+  }
+  rgb(h, s) {
+    const f = (n) => { const k = (n + h / 60) % 6; return 255 * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))); };
+    return [f(5), f(3), f(1)];
+  }
+  posa(k, canvi) {
+    this.setState((st) => ({ val: st.val.map((v, s) => s !== st.esc ? v : v.map((x, j) => { if (j !== k) return x; const y = x.slice(); Object.keys(canvi).forEach((c) => { y[c] = canvi[c]; }); return y; })) }));
+  }
+  surtRgb(k, esc) {
+    const e = this.E[k], v = this.state.val[esc][k], q = v[2] / 100;
+    const c = e[2] === 'llum' ? [255, 206, 130] : this.rgb(v[0], v[1]);
+    const w = e[2] === 'rgbw' ? v[3] * 2.55 : 0;
+    return c.map((x) => Math.min(255, x + w * 0.6) * q);
+  }
+  surt(k) { return 'rgb(' + this.surtRgb(k, this.state.esc).map(Math.round).join(',') + ')'; }
+  posaTr(k, canvi) {
+    this.setState((st) => ({ tr: st.tr.map((t, s) => s !== st.esc ? t : t.map((x, j) => j === k ? { ...x, ...canvi } : x)) }));
+  }
+  roda(ev, k) {
+    const r = ev.currentTarget.getBoundingClientRect(), R = r.width / 2;
+    const dx = ev.clientX - r.left - R, dy = ev.clientY - r.top - R;
+    this.posa(k, { 0: Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360), 1: Math.min(1, Math.hypot(dx, dy) / R) });
+  }
+  renderVals() {
+    const st = this.state, ample = (this.props.vista ?? 'ample') === 'ample';
+    const k = st.sel < 0 ? (ample ? 3 : -1) : st.sel;
+    const kk = k < 0 ? 3 : k, e = this.E[kk], v = st.val[st.esc][kk], c = this.rgb(v[0], v[1]), q = v[2] / 100;
+    const t = (x) => Math.round(x * q), a = v[0] * Math.PI / 180, r = v[1] * 50;
+    const N = ['Dia', 'Capvespre', 'Nit'], seg = (st.esc + 1) % 3, D = [20, 30, 15][st.esc], tr = st.tr[st.esc][kk];
+    const de = this.surtRgb(kk, st.esc), a2 = this.surtRgb(kk, seg), salt = tr.c === 3;
+    const igual = st.val[st.esc][kk].every((x, m) => x === st.val[seg][kk][m]);
+    const punts = Array.from({ length: 51 }, (_, m) => {
+      const x = m * 2; let f = x <= tr.a ? 0 : x >= tr.b ? 1 : (x - tr.a) / (tr.b - tr.a);
+      if (salt) f = x < tr.a ? 0 : 1;
+      f = tr.c === 1 ? f * f : tr.c === 2 ? 1 - (1 - f) * (1 - f) : f;
+      return 'rgb(' + de.map((d, n) => Math.round(d + (a2[n] - d) * f)).join(',') + ') ' + x + '%';
+    });
+    const seg1 = (x) => (x * D / 100).toFixed(1).replace('.', ',').replace(',0', '') + ' s';
+    return {
+      cap: 'Cap a ' + (seg + 1) + ' ' + N[seg], dura: 'dura ' + D + ' s', canvia: !igual, igual,
+      tira: 'linear-gradient(to right, ' + punts.join(', ') + ')',
+      corbes: ['Lineal', 'In suau', 'Out suau', 'Salt'].map((nom, c) => ({ nom, triada: c === tr.c, tria: () => this.posaTr(kk, { c }), fons: c === tr.c ? '#5E35B1' : 'transparent', text: c === tr.c ? '#FFFFFF' : '#3F2380' })),
+      txtIni: salt ? 'Canvia de cop' : 'Comença', ini: tr.a, fi: tr.b, sIni: 'als ' + seg1(tr.a), sFi: 'als ' + seg1(tr.b), teFi: !salt,
+      mouIni: (ev) => { const x = +ev.target.value; this.posaTr(kk, { a: x, b: Math.max(x, tr.b) }); },
+      mouFi: (ev) => { const x = +ev.target.value; this.posaTr(kk, { b: x, a: Math.min(x, tr.a) }); },
+      potTornar: !ample && k >= 0, veuTitol: (ample || k < 0) && this.props.titol !== 'no', veuLlista: ample || k < 0, veuControl: k >= 0,
+      torna: () => this.setState({ sel: -1 }),
+      escenes: ['Dia', 'Capvespre', 'Nit'].map((nom, s) => ({ nom: (s + 1) + ' ' + nom, triada: s === st.esc, tria: () => this.setState({ esc: s }), fons: s === st.esc ? '#5E35B1' : '#FFFFFF', text: s === st.esc ? '#FFFFFF' : '#5E35B1' })),
+      grups: ['Llums de la cova', 'Focus de la dreta', 'Fons del cel'].map((nom, d) => ({ nom, elements: this.E.map((x, j) => ({ x, j })).filter((o) => o.x[1] === d).map((o, m) => ({
+        nom: o.x[0], i: st.val[st.esc][o.j][2], pct: st.val[st.esc][o.j][2] + ' %', surt: this.surt(o.j),
+        obreText: 'Obre ' + o.x[0], obre: () => this.setState({ sel: o.j }), mou: (ev) => this.posa(o.j, { 2: +ev.target.value }),
+        linia: m ? '#E8E3F4' : 'transparent', fons: ample && o.j === k ? '#EFEAFB' : '#FFFFFF' })) })),
+      nom: e[0], tipus: { llum: 'Un sol llum', rgb: 'Tira RGB', rgbw: 'Focus RGBW' }[e[2]],
+      surt: this.surt(kk), teColor: e[2] !== 'llum', teBlanc: e[2] === 'rgbw',
+      color: 'rgb(' + c.map(Math.round).join(',') + ')',
+      px: (50 + r * Math.sin(a)) + '%', py: (50 - r * Math.cos(a)) + '%',
+      agafa: (ev) => { try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (x) {} this.roda(ev, kk); },
+      arrossega: (ev) => { if (ev.buttons) this.roda(ev, kk); },
+      preparats: [['Foc', 22, 0.92], ['Espelma', 34, 0.7], ['Sol', 45, 0.3], ['Lluna', 215, 0.3], ['Nit', 236, 1]].map((p) => ({ nom: p[0], color: 'rgb(' + this.rgb(p[1], p[2]).map(Math.round).join(',') + ')', tria: () => this.posa(kk, { 0: p[1], 1: p[2] }) })),
+      i: v[2], pct: v[2] + ' %', mouI: (ev) => this.posa(kk, { 2: +ev.target.value }),
+      w: v[3], pctW: v[3] + ' %', mouW: (ev) => this.posa(kk, { 3: +ev.target.value }),
+      dmx: e[2] === 'llum' ? 'Al DMX surt ' + Math.round(255 * q) : 'Al DMX surt vermell ' + t(c[0]) + ', verd ' + t(c[1]) + ', blau ' + t(c[2]) + (e[2] === 'rgbw' ? ', blanc ' + t(v[3] * 2.55) : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

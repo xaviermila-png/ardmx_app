@@ -6,12 +6,11 @@ import '../comu/textos.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 
-/// Engega, pausa o continua, i atura. A Pessebre i a Cicle.
+/// Engega, pausa o continua, i atura.
 class BotonsCicle extends ConsumerWidget {
-  const BotonsCicle(this.cicle, {super.key, required this.textEngega});
+  const BotonsCicle(this.cicle, {super.key});
 
   final EstatCicle cicle;
-  final String textEngega;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +19,7 @@ class BotonsCicle extends ConsumerWidget {
     final (text, icona, ordre) = switch (cicle.marxa) {
       MarxaCicle.engegat => (TextosV3.pausa, Icons.pause, control.pausa),
       MarxaCicle.pausa => (TextosV3.continua, Icons.play_arrow, control.engega),
-      _ => (textEngega, Icons.play_arrow, control.engega),
+      _ => (TextosV3.engega, Icons.play_arrow, control.engega),
     };
     final marxa = FilledButton.icon(
       onPressed: estat.nombreEscenes < 2

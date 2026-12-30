@@ -91,7 +91,7 @@ Future<void> espera(WidgetTester tester) async {
 }
 
 /// L'app sencera, des de la pantalla d'inici, amb un EVO simulat. S'obre pel
-/// Pessebre; si [seccio] no és null, després va a aquella secció.
+/// Menú Principal; si [seccio] no és null, després hi va per Configuració.
 Future<BluetoothSimulat> obreApp(
   WidgetTester tester,
   EvoSimulat evo, {
@@ -113,9 +113,31 @@ Future<BluetoothSimulat> obreApp(
   await espera(tester);
   await tester.tap(find.text('Connectar'));
   await espera(tester);
-  if (seccio != null) {
-    await tester.tap(find.text(seccio));
-    await espera(tester);
-  }
+  if (seccio != null) await vesA(tester, seccio);
   return bluetooth;
 }
+
+/// Torna a Configuració, si no hi és, i hi obre [seccio].
+Future<void> vesA(WidgetTester tester, String seccio) async {
+  for (var i = 0; i < 3 && !_som('Configuració'); i++) {
+    if (_som('Menú Principal')) {
+      final boto = find.text('Configuració');
+      await tester.ensureVisible(boto);
+      await tester.pump();
+      await tester.tap(boto);
+    } else {
+      await tester.binding.handlePopRoute();
+    }
+    await espera(tester);
+  }
+  final boto = find.text(seccio);
+  await tester.ensureVisible(boto);
+  await tester.pump();
+  await tester.tap(boto);
+  await espera(tester);
+}
+
+bool _som(String titol) => find
+    .descendant(of: find.byType(AppBar), matching: find.text(titol))
+    .evaluate()
+    .isNotEmpty;

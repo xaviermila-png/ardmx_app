@@ -51,7 +51,7 @@ void main() {
 
   testWidgets('la pàgina v3 surt amb Poppins i en clar', (tester) async {
     await obreApp(tester, EvoSimulat());
-    final context = tester.element(find.text('Què ha de fer'));
+    final context = tester.element(find.text('Tria què fa el pessebre'));
     expect(DefaultTextStyle.of(context).style.fontFamily, TemaV3.lletra);
     final pagina = tester.element(
       find.descendant(

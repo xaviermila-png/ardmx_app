@@ -1,4 +1,5 @@
 import 'package:ardmx/features/splash/splash_screen.dart';
+import 'package:ardmx/features/v3/comu/mides.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
 import 'package:ardmx/features/v3/dades/sessio.dart';
 import 'package:ardmx/features/v3/pagina_v3.dart';
@@ -61,27 +62,28 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    await obreApp(tester, exemple(), seccio: 'Xarxa');
-    expect(find.text('Cova dels pastors'), findsOneWidget);
+    await obreApp(tester, exemple(), seccio: 'Aparells');
     expect(find.text('16 de 510'), findsOneWidget);
     expect(find.text('6 elements'), findsOneWidget);
     expect(find.text('Focus RGBW · canals 13 a 16'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
     await toca(tester, find.text('Llums de la cova'));
     expect(find.text('Sortida 1'), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
     // El botó enrere del mòbil torna a la llista, no desconnecta.
     await tester.binding.handlePopRoute();
     await espera(tester);
     expect(find.text('16 de 510'), findsOneWidget);
-    // Després, al Pessebre, que és l'entrada.
+    // Després, a Configuració, al Menú Principal i a la connexió.
+    for (final titol in ['Configuració', 'Menú Principal']) {
+      await tester.binding.handlePopRoute();
+      await espera(tester);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text(titol)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Cova dels pastors'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await espera(tester);
-    expect(find.text('Què ha de fer'), findsOneWidget);
-    await tester.binding.handlePopRoute();
-    await espera(tester);
-    expect(find.text('Vols desconnectar-te de l’EVO?'), findsOneWidget);
-    await toca(tester, find.text('Desconnecta'));
     expect(find.byType(SplashScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
@@ -91,24 +93,23 @@ void main() {
     tester,
   ) async {
     finestra(tester, tauleta);
-    await obreApp(tester, exemple(), seccio: 'Xarxa');
-    expect(find.byType(NavigationRail), findsOneWidget);
+    await obreApp(tester, exemple(), seccio: 'Aparells');
     expect(find.text('16 de 510'), findsOneWidget);
     expect(find.text('Sortida 1'), findsOneWidget);
     await toca(tester, find.text('Focus de la dreta'));
     expect(find.text('Llum del focus'), findsOneWidget);
     tester.view.physicalSize = const Size(869, 411);
     await espera(tester);
-    expect(find.byType(NavigationRail), findsNothing);
-    expect(find.text('Llum del focus'), findsOneWidget);
+    // La resta de la fitxa queda més avall.
+    expect(find.text('Focus RGBW, en mode de 4 canals'), findsOneWidget);
     expect(find.text('16 de 510'), findsNothing);
   });
 
   testWidgets('afegir un descodificador', (tester) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Afegeix un dispositiu'));
+    await obreApp(tester, evo, seccio: 'Aparells');
+    await toca(tester, find.text('Afegeix un aparell'));
     for (final t in ['Relé', 'ARDMX Media', 'Descriu un altre aparell']) {
       expect(find.text(t), findsNothing);
     }
@@ -149,8 +150,8 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple()..respon('V80=3|21|12|x|Y');
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Afegeix un dispositiu'));
+    await obreApp(tester, evo, seccio: 'Aparells');
+    await toca(tester, find.text('Afegeix un aparell'));
     await toca(tester, find.text('Focus RGBW'));
     expect(find.text('Lliure. Ocuparà els canals 17 a 20.'), findsOneWidget);
     await toca(tester, find.text('8 canals'));
@@ -165,7 +166,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
+    await obreApp(tester, evo, seccio: 'Aparells');
     await toca(tester, find.text('Llums de la cova'));
     evo.rebudes.clear();
     await toca(tester, find.text('3 llums').at(1));
@@ -196,7 +197,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
+    await obreApp(tester, evo, seccio: 'Aparells');
     await toca(tester, find.text('Llums de la cova'));
     evo.rebudes.clear();
     await tester.enterText(find.widgetWithText(TextField, 'Foc'), 'Foguera');
@@ -218,7 +219,7 @@ void main() {
   testWidgets('Prova: només un alhora, i s’acaba sola', (tester) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
+    await obreApp(tester, evo, seccio: 'Aparells');
     await toca(tester, find.text('Llums de la cova'));
     await toca(tester, find.text('Prova').at(0));
     expect(evo.provant, (1, 1));
@@ -230,24 +231,14 @@ void main() {
     expect(find.text('Provant…'), findsNothing);
   });
 
-  testWidgets('Prova no surt amb el firmware 3.0 ni en aparells desconeguts', (
-    tester,
-  ) async {
+  testWidgets('Prova no surt en aparells desconeguts', (tester) async {
     finestra(tester, mobil);
     final evo = exemple()
       ..respon('V80=3|40|1|rele|Motor')
       ..respon('V81=3|1|Molí|I:1');
-    await obreApp(tester, evo, seccio: 'Xarxa');
+    await obreApp(tester, evo, seccio: 'Aparells');
     await toca(tester, find.text('Motor'));
     expect(find.widgetWithText(TextField, 'Molí'), findsOneWidget);
-    expect(find.text('Prova'), findsNothing);
-    await tester.binding.handlePopRoute();
-    await espera(tester);
-    evo.firmware = '3.0.0';
-    await toca(tester, find.text('Connectat'));
-    await toca(tester, find.text('Torna a llegir l’EVO'));
-    await toca(tester, find.text('Llums de la cova'));
-    expect(find.text('Sortida 1'), findsOneWidget);
     expect(find.text('Prova'), findsNothing);
   });
 
@@ -256,7 +247,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
+    await obreApp(tester, evo, seccio: 'Aparells');
     await toca(tester, find.text('Focus de la dreta'));
     await toca(tester, boto('Canvia'));
     await tester.enterText(find.widgetWithText(TextField, '13'), '12');
@@ -277,7 +268,7 @@ void main() {
     await toca(tester, boto('Canvia').last);
     expect(estat(tester).dispositiu(2)!.nom, 'Lluna');
     await toca(tester, find.byTooltip('Més opcions'));
-    await toca(tester, find.text('Treu el dispositiu'));
+    await toca(tester, find.text('Treu l’aparell'));
     expect(find.text('Vols treure «Lluna»?'), findsOneWidget);
     await toca(tester, boto('Treu-lo'));
     expect(estat(tester).dispositius, hasLength(1));
@@ -298,7 +289,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    await obreApp(tester, exemple(), seccio: 'Xarxa');
+    await obreApp(tester, exemple(), seccio: 'Aparells');
     void posicio(List<int> on) {
       for (var n = 1; n <= 9; n++) {
         final clau = Key('dip$n-${on.contains(n) ? 'on' : 'off'}');
@@ -332,7 +323,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    final bluetooth = await obreApp(tester, exemple(), seccio: 'Xarxa');
+    final bluetooth = await obreApp(tester, exemple(), seccio: 'Aparells');
     await toca(tester, find.text('Llums de la cova'));
     await toca(tester, find.text('3 llums').at(1));
     bluetooth.cau();
@@ -355,7 +346,7 @@ void main() {
     testWidgets('hi cap tot: $nom', (tester) async {
       // La pantalla d'inici, que no és de la v3, no cap en les més petites.
       finestra(tester, mobil);
-      await obreApp(tester, exemple(), seccio: 'Xarxa');
+      await obreApp(tester, exemple(), seccio: 'Aparells');
       finestra(tester, mida, lletra: lletra);
       await espera(tester);
       final vista = find.byType(Scrollable);
@@ -373,16 +364,16 @@ void main() {
       await toca(tester, find.text('Cancel·la'));
       await passa();
       // Torna a la llista i mira afegir.
-      if (find.byType(NavigationRail).evaluate().isEmpty) {
+      if (!llistaIDetallJunts(mida)) {
         await tester.binding.handlePopRoute();
         await espera(tester);
       }
       await tester.scrollUntilVisible(
-        find.text('Afegeix un dispositiu'),
+        find.text('Afegeix un aparell'),
         200,
         scrollable: vista.first,
       );
-      await toca(tester, find.text('Afegeix un dispositiu'));
+      await toca(tester, find.text('Afegeix un aparell'));
       await tester.scrollUntilVisible(
         find.text('Focus RGBW'),
         200,

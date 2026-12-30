@@ -12,8 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'ajudes.dart';
 import 'evo_simulat.dart';
 
-EvoSimulat exemple({int escenes = 3, String firmware = '3.2.0'}) {
-  final evo = EvoSimulat(firmware: firmware);
+EvoSimulat exemple({int escenes = 3}) {
+  final evo = EvoSimulat();
   for (final m in [
     'V84=0|$escenes',
     'V84=1|Dia|200|200',
@@ -93,8 +93,7 @@ void main() {
     (tester) async {
       finestra(tester, mobil);
       final evo = exemple();
-      await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
+      await obreApp(tester, evo, seccio: 'Escenes');
       expect(evo.escenaVista, 1);
       expect(find.text('Escena 3'), findsOneWidget);
       await toca(tester, find.text('2 Capvespre'));
@@ -137,8 +136,7 @@ void main() {
     ]) {
       expect(evo.respon(m), isNot(contains('ERROR')), reason: m);
     }
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     expect(find.text('100 %'), findsNWidgets(2));
     for (final (nom, canals) in [
       ('Pobla de claram', '(canals 499 a 501)'),
@@ -156,8 +154,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     await toca(tester, cercle('Entrada'));
     expect(find.text('Tira RGB'), findsOneWidget);
     expect(find.text('canals 4 a 6'), findsOneWidget);
@@ -202,9 +199,7 @@ void main() {
   testWidgets('en arrossegar, l’EVO acaba amb l’últim valor', (tester) async {
     finestra(tester, mobil);
     final evo = exemple()..retard = const Duration(milliseconds: 30);
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await espera(tester);
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     await espera(tester);
     evo
       ..rebudes.clear()
@@ -230,8 +225,7 @@ void main() {
   testWidgets('la transició', (tester) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     await toca(tester, cercle('Entrada'));
     String tr(int s) => evo.respon('V83=1|4|$s')!;
     expect(find.text('Cap a 2 Capvespre'), findsOneWidget);
@@ -270,8 +264,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     evo.respon('V83=1|4|3|2|10|60');
     await toca(tester, find.byTooltip('Afegeix una escena'));
     // Encara no n'hi ha hagut mai cap: res per recuperar.
@@ -311,8 +304,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, evo, seccio: 'Escenes');
     await toca(tester, find.byTooltip('Afegeix una escena'));
     await toca(tester, find.text('Comença en negre'));
     expect(evo.respon('V82=1|1|4'), r'!V82=1|1|4|I:0$');
@@ -331,8 +323,7 @@ void main() {
   ) async {
     finestra(tester, mobil);
     final evo = exemple();
-    final bluetooth = await obreApp(tester, evo, seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    final bluetooth = await obreApp(tester, evo, seccio: 'Escenes');
     evo.enRebre = (t) {
       if (t.startsWith('V82=1|4|4|')) bluetooth.cau();
     };
@@ -346,200 +337,38 @@ void main() {
     expect(sessio(tester).estat.nombreEscenes, 3);
   });
 
-  // Amb V88 és a pessebre_test.dart.
-  group('el cicle amb el firmware 3.1', () {
-    void engega(EvoSimulat evo, int mode) {
-      evo.respon('V11=$mode');
-      if (mode == 7) {
-        evo
-          ..respon('V50=1')
-          ..respon('V12=1');
-      }
-      expect(evo.fase > 0, mode != 2);
-    }
-
-    testWidgets('avisa en entrar; si es cancel·la, no s’atura', (tester) async {
+  testWidgets(
+    'des d’Aparells, el cercle obre el mateix control i enrere hi torna',
+    (tester) async {
       finestra(tester, mobil);
-      final evo = exemple(firmware: '3.1.0');
-      engega(evo, 7);
-      await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
-      expect(find.text(TextosV3.hiHaCicle), findsOneWidget);
-      expect(evo.fase, 1);
-      await toca(tester, find.text('Cancel·la'));
-      expect(evo.fase, 1);
-      expect(find.text('Llums de la cova'), findsOneWidget);
-      expect(find.text('Afegeix un dispositiu'), findsOneWidget);
-    });
-
-    for (final (mode, nom) in [(7, 'des de l’app'), (1, 'automàtic')]) {
-      testWidgets('ofereix tornar-lo a engegar en sortir: $nom', (
-        tester,
-      ) async {
-        finestra(tester, mobil);
-        final evo = exemple(firmware: '3.1.0');
-        engega(evo, mode);
-        await obreApp(tester, evo, seccio: 'Xarxa');
-        await toca(tester, find.text('Escenes'));
-        await toca(tester, find.text('Continua'));
-        expect((evo.fase, evo.mode), (0, 7));
-        await toca(tester, find.text('Xarxa'));
-        expect(find.text(TextosV3.tornaCicle), findsOneWidget);
-        // Tocar a fora és quedar-se.
-        await tester.tapAt(const Offset(5, 5));
-        await espera(tester);
-        expect(find.text('2 Capvespre'), findsOneWidget);
-        await toca(tester, find.text('Xarxa'));
-        await toca(tester, find.text('Engega’l'));
-        expect((evo.fase, evo.mode), (1, mode));
-        expect(find.text('Afegeix un dispositiu'), findsOneWidget);
-      });
-    }
-
-    testWidgets('si es deixa parat, ho torna a dir només en desconnectar', (
-      tester,
-    ) async {
-      finestra(tester, mobil);
-      final evo = exemple(firmware: '3.1.0');
-      engega(evo, 1);
-      await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
-      await toca(tester, find.text('Continua'));
-      await toca(tester, find.text('Xarxa'));
-      await toca(tester, find.text('Deixa-ho parat'));
-      await toca(tester, find.text('Escenes'));
-      await toca(tester, find.text('Xarxa'));
-      expect(find.byType(AlertDialog), findsNothing);
-      await toca(tester, find.text('Connectat'));
-      await toca(tester, find.text('Desconnecta'));
-      expect(find.text(TextosV3.tornaCicle), findsOneWidget);
-      await toca(tester, find.text('Engega’l'));
-      expect((evo.fase, evo.mode), (1, 1));
-      expect(find.byType(PaginaV3), findsNothing);
-    });
-
-    testWidgets('el polsador torna a quedar esperant', (tester) async {
-      finestra(tester, mobil);
-      final evo = exemple(firmware: '3.1.0');
-      engega(evo, 2);
-      await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
-      expect(find.text(TextosV3.hiHaPolsador), findsOneWidget);
-      await toca(tester, find.text('Continua'));
-      expect(evo.mode, 7);
-      await tester.binding.handlePopRoute();
-      await espera(tester);
-      await toca(tester, find.text('Activa’l'));
-      expect(evo.mode, 2);
-    });
-
-    testWidgets('si el cicle és aturat, no pregunta res', (tester) async {
-      finestra(tester, mobil);
-      await obreApp(tester, exemple(firmware: '3.1.0'), seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
-      await toca(tester, find.text('Xarxa'));
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('Afegeix un dispositiu'), findsOneWidget);
-    });
-
-    testWidgets('un tall ho recorda, i si l’EVO s’ha reiniciat no pregunta', (
-      tester,
-    ) async {
-      finestra(tester, mobil);
-      final evo = exemple(firmware: '3.1.0');
-      engega(evo, 1);
-      final bluetooth = await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
-      await toca(tester, find.text('Continua'));
-      await toca(tester, find.text('Xarxa'));
-      await toca(tester, find.text('Deixa-ho parat'));
-      bluetooth.cau();
-      await espera(tester);
-      expect(find.text(TextosV3.cicleQuedaAturat), findsOneWidget);
-      evo.respon('V11=1');
-      await toca(tester, find.text('Torna a connectar'));
-      await toca(tester, find.text('Connectat'));
-      await toca(tester, find.text('Desconnecta'));
-      expect(find.byType(PaginaV3), findsNothing);
-      expect(evo.fase, 1);
-    });
-  });
-
-  group('des de la Xarxa', () {
-    testWidgets(
-      'el cercle obre el mateix control, i enrere torna al dispositiu',
-      (tester) async {
-        finestra(tester, mobil);
-        final evo = exemple()..respon('V85=2');
-        evo
-          ..respon('V11=1')
-          ..rapida.clear();
-        await obreApp(tester, evo, seccio: 'Xarxa');
-        expect(sessio(tester).escena, 2);
-        await toca(tester, find.text('Llums de la cova'));
-        final color = tester.widget<CercleLlum>(cercle('Entrada')).color;
-        // 255, 80, 0 amb intensitat 120.
-        expect(color, const Color(0xFF782600));
-        await toca(tester, cercle('Entrada'));
-        expect(find.text(TextosV3.hiHaCicle), findsOneWidget);
-        await toca(tester, find.text('Continua'));
-        expect(find.byType(ControlElement), findsOneWidget);
-        expect((evo.escenaVista, evo.fase), (2, 0));
-        expect(evo.rapida.last, isTrue);
-        await toca(tester, find.text('1 Dia'));
-        expect(evo.escenaVista, 1);
-        await mou(tester, lliscant('Intensitat'), 100);
-        await amunt(tester);
-        await toca(tester, find.text('Llums de la cova'));
-        expect(find.text(TextosV3.tornaCicle), findsOneWidget);
-        await toca(tester, find.text('Engega’l'));
-        expect(evo.fase, 1);
-        expect(find.text('Sortida 1'), findsOneWidget);
-        expect(evo.rapida.last, isFalse);
-        expect(
-          tester.widget<CercleLlum>(cercle('Entrada')).color,
-          const Color(0xFFFF2800),
-        );
-        // Cancel·lar l'avís deixa al dispositiu.
-        await toca(tester, cercle('Entrada'));
-        await toca(tester, find.text('Cancel·la'));
-        expect(find.text('Sortida 1'), findsOneWidget);
-        expect(evo.fase, 1);
-      },
-    );
-
-    testWidgets(
-      'a la tauleta, triar un altre dispositiu també ofereix el cicle',
-      (tester) async {
-        finestra(tester, tauleta);
-        final evo = exemple()..respon('V11=1');
-        await obreApp(tester, evo, seccio: 'Xarxa');
-        await toca(tester, cercle('Foc'));
-        await toca(tester, find.text('Continua'));
-        expect(find.byType(ControlElement), findsOneWidget);
-        await toca(tester, find.text('Focus gran'));
-        await toca(tester, find.text('Engega’l'));
-        expect(evo.fase, 1);
-        expect(find.byType(ControlElement), findsNothing);
-        expect(cercle('Focus'), findsOneWidget);
-      },
-    );
-
-    testWidgets('d’un llum obert a Escenes, sense preguntes pel mig', (
-      tester,
-    ) async {
-      finestra(tester, tauleta);
-      final evo = exemple()..respon('V11=1');
-      await obreApp(tester, evo, seccio: 'Xarxa');
-      await toca(tester, cercle('Foc'));
-      await toca(tester, find.text('Continua'));
-      await toca(tester, find.text('Escenes'));
+      final evo = exemple()..respon('V88=final|3|2');
+      await obreApp(tester, evo, seccio: 'Aparells');
+      expect(evo.escenaVista, 2);
+      await toca(tester, find.text('Llums de la cova'));
+      // 255, 80, 0 amb intensitat 120.
+      expect(
+        tester.widget<CercleLlum>(cercle('Entrada')).color,
+        const Color(0xFF782600),
+      );
+      evo.rapida.clear();
+      await toca(tester, cercle('Entrada'));
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(ControlElement), findsOneWidget);
-      await toca(tester, find.text('Xarxa'));
-      expect(find.text(TextosV3.tornaCicle), findsOneWidget);
-    });
-  });
+      expect(evo.rapida.last, isTrue);
+      await toca(tester, find.text('1 Dia'));
+      expect(evo.escenaVista, 1);
+      await mou(tester, lliscant('Intensitat'), 100);
+      await tester.binding.handlePopRoute();
+      await espera(tester);
+      expect(find.text('Sortida 1'), findsOneWidget);
+      expect(evo.rapida.last, isFalse);
+      expect(evo.configurant, isTrue);
+      expect(
+        tester.widget<CercleLlum>(cercle('Entrada')).color,
+        const Color(0xFFFF2800),
+      );
+    },
+  );
 
   testWidgets('una escena que encara no s’ha llegit es llegeix primer', (
     tester,
@@ -548,10 +377,13 @@ void main() {
     final evo = exemple(escenes: 8)..retard = const Duration(milliseconds: 60);
     await obreApp(tester, evo);
     evo.rebudes.clear();
-    while (find.text('Escenes').evaluate().isEmpty) {
-      await tester.pump(const Duration(milliseconds: 10));
+    for (final boto in ['Configuració', 'Escenes']) {
+      while (find.text(boto).evaluate().isEmpty) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      await tester.tap(find.text(boto));
+      await tester.pump();
     }
-    await tester.tap(find.text('Escenes'));
     await tester.pump(const Duration(milliseconds: 200));
     while (find.text('Escena 8').evaluate().isEmpty) {
       await tester.pump(const Duration(milliseconds: 10));
@@ -569,8 +401,7 @@ void main() {
     tester,
   ) async {
     finestra(tester, mobil);
-    await obreApp(tester, exemple(escenes: 1), seccio: 'Xarxa');
-    await toca(tester, find.text('Escenes'));
+    await obreApp(tester, exemple(escenes: 1), seccio: 'Escenes');
     expect(find.byTooltip('Més opcions de les escenes'), findsNothing);
     await toca(tester, cercle('Foc'));
     expect(find.text(TextosV3.unaSolaEscena), findsOneWidget);
@@ -587,8 +418,7 @@ void main() {
   ]) {
     testWidgets('hi cap tot: $nom', (tester) async {
       finestra(tester, mobil);
-      await obreApp(tester, exemple(), seccio: 'Xarxa');
-      await toca(tester, find.text('Escenes'));
+      await obreApp(tester, exemple(), seccio: 'Escenes');
       finestra(tester, mida, lletra: lletra);
       await espera(tester);
       Future<void> passa() async {

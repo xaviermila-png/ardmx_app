@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import '../dades/model.dart';
 import 'cua_missatges.dart';
+import 'errors.dart';
 
 /// Els missatges V79 a V89 del firmware v3, amb tipus. Cada mètode torna el que
 /// l'EVO diu que ha quedat desat, no el que s'ha demanat.
@@ -13,15 +12,74 @@ class ClientEvo {
   static final _llista = RegExp(r'^(\d+(,\d+)*)?$');
   static final _atribut = RegExp(r'^([IRGBWEX]):(\d+)$');
 
-  Future<VersioFirmware> firmware() async {
-    final id = jsonDecode(
-      await _cua.demana(64, '?', esLaMeva: (r) => r.endsWith('}')),
-    );
-    final v = '${id['firmware']}'.split('.').map(int.tryParse).toList();
-    return (v.firstOrNull ?? 0, v.elementAtOrNull(1) ?? 0);
+  // ---- Paràmetres, com a la v2 ----
+
+  Future<String> pessebre() => _text(68, '?');
+  Future<String> posaPessebre(String nom) => _text(68, nom);
+  Future<String> descripcio() => _text(69, '?');
+  Future<String> posaDescripcio(String text) => _text(69, text);
+  Future<String> nomBluetooth() => _text(63, '?');
+
+  /// L'EVO el desa i es reinicia de seguida.
+  Future<void> posaNomBluetooth(String nom) =>
+      _cua.demana(63, nom, esLaMeva: (r) => r == nom);
+
+  /// Buit si no n'hi ha cap.
+  Future<String> pin() => _text(76, '?');
+
+  /// Després de canviar-lo, l'EVO no contesta res més fins que se li torna a
+  /// dir.
+  Future<void> posaPin(String pin) async {
+    await _cua.demana(74, pin, esLaMeva: _be);
+    await _cua.demana(73, pin, esLaMeva: _be);
   }
 
-  Future<String> pessebre() => _cua.demana(68, '?', esLaMeva: (_) => true);
+  Future<void> treuPin() => _cua.demana(75, '1', esLaMeva: _be);
+
+  static bool _be(String r) => r == 'OK';
+
+  Future<String> _text(int index, String cos) =>
+      _cua.demana(index, cos, esLaMeva: (_) => true);
+
+  /// De 0 a [maxVolum].
+  Future<int> volum() => _numero(_vVolum);
+  Future<void> posaVolum(int volum) => _posaNumero(_vVolum, volum);
+
+  /// 0: cap.
+  Future<int> canco() => _numero(_vCanco);
+
+  /// Només mentre es configura (V85). Sona a la volta següent.
+  Future<void> posaCanco(int canco) =>
+      _ambParametres(() => _posaNumero(_vCanco, canco));
+
+  /// Esborra aparells, llums, escenes, noms i descripció. El que ha de fer el
+  /// pessebre, el nom Bluetooth i el PIN es queden. Només mentre es configura.
+  Future<void> reset() => _ambParametres(() async {
+    await _posaNumero(_vReset, 1);
+    // Potser ja l'ha fet quan contesta, i llavors torna a ser 0. Repetir-ho no
+    // en fa cap altre: caldria tornar a escriure també [_vReset].
+    await _cua.demana(
+      _vResetSegur,
+      '1\$!V$_vResetSegur=?',
+      esLaMeva: _decimal.hasMatch,
+    );
+    for (var i = 0; await _numero(_vReset) != 0; i++) {
+      if (i == 50) throw const SenseResposta();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    await _posaNumero(_vResetSegur, 0);
+  });
+
+  /// L'EVO només atén la cançó i el reset amb la pantalla de Paràmetres de
+  /// l'app v2 oberta.
+  Future<void> _ambParametres(Future<void> Function() feina) async {
+    await _posaNumero(_vPantalla, 4);
+    try {
+      await feina();
+    } finally {
+      await _posaNumero(_vPantalla, 0);
+    }
+  }
 
   // ---- V80: dispositius ----
 
@@ -231,7 +289,7 @@ class ClientEvo {
   Future<void> mostraEscena(int numero) =>
       _cua.demana(85, '$numero', esLaMeva: (r) => r == '$numero');
 
-  // ---- V88: què fa el pessebre i cicle (firmware 3.2) ----
+  // ---- V88: què fa el pessebre i cicle ----
 
   static final _cicle = RegExp(
     r'^([0-3])\|(\d+)\|(\d+)\|(\d+)\|(\d+)\|([0-3])\|(\d+)\|(\d+)$',
@@ -273,37 +331,13 @@ class ClientEvo {
     );
   }
 
-  // ---- El cicle sense V88 (firmware 3.0 i 3.1) ----
-
-  /// Què fa el cicle, o null si ja està aturat. En pausa també compta.
-  Future<ModeCicle?> cicleAntic() async => switch (await _numero(_vMode)) {
-    1 => ModeCicle.automatic,
-    2 => ModeCicle.polsador,
-    _ => await _numero(_vFase) > 0 ? ModeCicle.manual : null,
-  };
-
-  /// Torna a posar el cicle com estava abans de [mostraEscena].
-  Future<void> engegaCicleAntic(ModeCicle mode) async {
-    switch (mode) {
-      case ModeCicle.automatic:
-        await _posaNumero(_vMode, 1);
-      case ModeCicle.polsador:
-        await _posaNumero(_vMode, 2);
-      case ModeCicle.manual || ModeCicle.escenaFixa:
-        // La pantalla del cicle de l'app v2: només s'hi pot engegar des d'allà.
-        await _posaNumero(_vPantalla, 1);
-        await _posaNumero(_vPausa, 0);
-        await _posaNumero(_vEngega, 1);
-    }
-  }
-
   /// L'última escena que s'ha ensenyat.
   Future<int> escenaVista() => _numero(_vEscena);
 
   // ---- V00 a V59: números, com a la v2 ----
 
-  static const _vEscena = 9, _vFase = 10, _vMode = 11, _vEngega = 12;
-  static const _vPausa = 13, _vPantalla = 50;
+  static const _vCanco = 0, _vEscena = 9, _vVolum = 16;
+  static const _vReset = 41, _vResetSegur = 42, _vPantalla = 50;
   static final _decimal = RegExp(r'^-?\d+\.\d+$');
 
   Future<int> _numero(int index) async => double.parse(
@@ -321,7 +355,7 @@ class ClientEvo {
     );
   }
 
-  // ---- V87: prova d'un element (firmware 3.1) ----
+  // ---- V87: prova d'un element ----
 
   /// Fa pampallugues i torna quanta estona. No es reintenta: si es perdés la
   /// resposta, el llum tornaria a començar quan ja no s'espera.
@@ -336,7 +370,7 @@ class ClientEvo {
     return Duration(milliseconds: int.parse(forma.firstMatch(r)![1]!) * 100);
   }
 
-  // ---- V89: una escena de cop (firmware 3.1) ----
+  // ---- V89: una escena de cop ----
 
   /// Els elements de [d] que van després del número [desDe], fins on caben en
   /// un tros. [segueix] és d'on cal continuar, o 0 si ja són tots.

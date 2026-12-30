@@ -105,7 +105,7 @@ extension ModelDelDispositiu on DispositiuEvo {
   ModelAparell? get aparell =>
       cataleg.where((m) => m.codi == model && m.canals == canals).firstOrNull;
 
-  String get nomVisible => nom.isEmpty ? 'Dispositiu $numero' : nom;
+  String get nomVisible => nom.isEmpty ? 'Aparell $numero' : nom;
 
   String get tipus =>
       aparell?.nom ??
