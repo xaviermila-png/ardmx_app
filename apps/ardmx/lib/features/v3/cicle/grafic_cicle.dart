@@ -76,10 +76,12 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
 
   /// La part del cicle que s'està canviant de durada.
   final _part = ValueNotifier<int?>(null);
+  final _rengles = ScrollController();
 
   @override
   void dispose() {
     _part.dispose();
+    _rengles.dispose();
     super.dispose();
   }
 
@@ -200,8 +202,8 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     // De costat tot és més petit, perquè hi càpiguen més llums.
     final barra =
         (sencera
-                ? escala.scale(26).clamp(26, 34)
-                : escala.scale(32).clamp(32, 44))
+                ? escala.scale(32).clamp(32, 46)
+                : escala.scale(38).clamp(38, 56))
             .toDouble();
     final peu = escala.scale(sencera ? 16 : 18).ceilToDouble();
     final titol = escala.scale(17).ceilToDouble() + (sencera ? 1 : 12);
@@ -344,7 +346,20 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
             children: [
               capcalera,
               if (sencera)
-                Expanded(child: SingleChildScrollView(child: files))
+                Expanded(
+                  // Es desplacen els llums; les escenes i els temps, no.
+                  child: RawScrollbar(
+                    controller: _rengles,
+                    thumbVisibility: true,
+                    thickness: 5,
+                    radius: const Radius.circular(3),
+                    thumbColor: const Color(0x995E35B1),
+                    child: SingleChildScrollView(
+                      controller: _rengles,
+                      child: files,
+                    ),
+                  ),
+                )
               else
                 files,
               temps,
@@ -380,7 +395,7 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
         ? max(16.0, escala.scale(13.75).ceilToDouble() + 2)
         : max(26.0, escala.scale(17.5).ceilToDouble() + 8);
     final ences = petit
-        ? max(24.0, escala.scale(16.25).ceilToDouble() + 4)
+        ? max(23.0, escala.scale(16.25).ceilToDouble() + 4)
         : max(48.0, escala.scale(32.5).ceilToDouble() + 10);
     return [
       for (final d in sessio.estat.dispositius)
@@ -471,7 +486,6 @@ class _Trams extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lletra = MediaQuery.textScalerOf(context);
     return ValueListenableBuilder(
       valueListenable: triat,
       builder: (_, ara, _) => Row(
@@ -499,7 +513,8 @@ class _Trams extends StatelessWidget {
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: LayoutBuilder(
-                    builder: (_, mida) => _text(i, d, mida.maxWidth, lletra),
+                    builder: (context, mida) =>
+                        _text(context, i, d, mida.maxWidth),
                   ),
                 ),
               ),
@@ -509,32 +524,68 @@ class _Trams extends StatelessWidget {
     );
   }
 
-  static Widget _text(int i, int durada, double ample, TextScaler lletra) {
+  static const _gran = TextStyle(
+    fontSize: 12.5,
+    height: 1.2,
+    fontWeight: FontWeight.w600,
+  );
+  static const _petit = TextStyle(fontSize: 11, height: 1.2);
+
+  /// «E1 (13 s)» i, a sota, com es diu l'escena. Si no hi cap, «E1» i el temps
+  /// a sota. Una transició, només el temps.
+  Widget _text(BuildContext context, int i, int durada, double ample) {
+    final escala = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    final lloc = ample - 6;
+    bool cap(List<TextSpan> trossos) {
+      final p = TextPainter(
+        text: TextSpan(style: base, children: trossos),
+        textScaler: escala,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final hiCap = p.width <= lloc;
+      p.dispose();
+      return hiCap;
+    }
+
     final quant = textDuradaCurta(durada);
-    final numero = '${i ~/ 2 + 1}';
-    bool cap(String t) => ample >= lletra.scale(t.length * 7.5 + 6);
-    final (escena, temps) = i.isEven
-        ? (numero, cap('$numero   $quant') ? '   $quant' : '')
-        : ('', cap(quant) ? quant : '');
-    if (ample < 9 || escena.isEmpty && temps.isEmpty) return const SizedBox();
+    final linies = <List<TextSpan>>[];
+    if (i.isOdd) {
+      final temps = [TextSpan(text: quant, style: _petit)];
+      if (cap(temps)) linies.add(temps);
+    } else {
+      final numero = TextSpan(text: 'E${i ~/ 2 + 1}', style: _gran);
+      final temps = TextSpan(text: '($quant)', style: _petit);
+      final nom = sessio.escenaEvo(i ~/ 2 + 1)?.nom ?? '';
+      final junts = [numero, const TextSpan(text: ' ', style: _petit), temps];
+      if (cap(junts)) {
+        linies.add(junts);
+        if (nom.isNotEmpty) linies.add([TextSpan(text: nom, style: _petit)]);
+      } else if (cap([numero])) {
+        linies.add([numero]);
+        if (cap([temps])) linies.add([temps]);
+      }
+    }
+    if (linies.isEmpty) return const SizedBox();
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text.rich(
-          TextSpan(
-            text: escena,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: lloc),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              TextSpan(
-                text: temps,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
+              for (final l in linies)
+                Text.rich(
+                  TextSpan(children: l),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: i.isEven ? Colors.white : ColorsV3.moratFosc,
+                  ),
                 ),
-              ),
             ],
           ),
-          style: TextStyle(color: i.isEven ? Colors.white : ColorsV3.moratFosc),
         ),
       ),
     );

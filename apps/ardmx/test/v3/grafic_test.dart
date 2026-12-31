@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:ardmx/features/v3/cicle/forma_llum.dart';
 import 'package:ardmx/features/v3/cicle/grafic_cicle.dart';
+import 'package:ardmx/features/v3/comu/tema.dart';
 import 'package:ardmx/features/v3/dades/sessio.dart';
 import 'package:ardmx/features/v3/escenes/llum.dart';
 import 'package:ardmx/features/v3/pagina_v3.dart';
@@ -332,6 +333,36 @@ void main() {
     expect(girs, [2, 1, 2, 1, 0]);
     expect(find.text('Cicle'), findsOneWidget);
     expect(evo.configurant, isTrue);
+  });
+
+  testWidgets('les etiquetes: número, temps i nom de l’escena', (tester) async {
+    final poppins = FontLoader(TemaV3.lletra);
+    for (final gruix in [400, 500, 600]) {
+      poppins.addFont(rootBundle.load('assets/fonts/poppins_$gruix.ttf'));
+    }
+    await poppins.load();
+    finestra(tester, mobil);
+    await obreApp(tester, exemple(escenes: 6), seccio: 'Cicle');
+    List<String> part(int i) => [
+      for (final w in tester.widgetList<RichText>(
+        find.descendant(
+          of: find.byKey(ValueKey('part $i')),
+          matching: find.byType(RichText),
+        ),
+      ))
+        w.text.toPlainText(),
+    ];
+    // Dret hi ha poc lloc: el temps passa a sota.
+    expect(part(0), ['E1', '(20 s)']);
+    finestra(tester, girat);
+    await espera(tester);
+    expect(part(0), ['E1 (20 s)', 'Dia']);
+    expect(part(1), ['20 s']);
+    expect(part(2), ['E2 (20 s)', 'Capvespre']);
+    // Sense nom, una sola línia; massa curta, només el que hi cap.
+    expect(sessio(tester).estat.escenes[3]!.nom, isEmpty);
+    expect(part(4).length, lessThan(3));
+    expect(part(4).join(), isNot(contains('Escena')));
   });
 
   testWidgets('de costat hi caben 12 llums sense desplaçar', (tester) async {

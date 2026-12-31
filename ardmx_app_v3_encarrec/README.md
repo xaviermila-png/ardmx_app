@@ -106,7 +106,8 @@ Al Menú Principal es tria què fa el pessebre cada dia. A Configuració es prep
 - Aquí el cicle és una **prova**: en aturar-lo o sortir-ne, es torna a configurar.
 - **Com canvia cada llum:** un rengle per llum, agrupats per aparell. L'alçada és la intensitat i el color és el del llum; buit vol dir apagat. Les transicions són ombrejades.
 - La ratlla discontínua marca on va el cicle, i sota cada nom hi ha el percentatge en aquell moment. Amb el cicle aturat es pot moure amb el dit; no envia res a l'EVO.
-- El botó del costat de l'hora **gira el gràfic de costat**, encara que el mòbil tingui el gir automàtic desactivat. Allà ocupa tota la pantalla, amb les dades més petites, i Engega i Atura són a dalt. Enrere la torna a posar dreta.
+- El botó del costat de l'hora **gira el gràfic de costat**, encara que el mòbil tingui el gir automàtic desactivat. Allà ocupa tota la pantalla, amb les dades més petites, i Engega i Atura són a dalt. Si hi ha més llums dels que hi caben, es desplacen; les escenes i els temps es queden fixos. Enrere la torna a posar dreta.
+- **A la barra,** cada escena diu el número, quant dura i el nom que té, si hi cap; cada transició, quant dura.
 - **Quant dura cada part:** es toca una escena o una transició de la barra i s'obre un menú a sota. Les fletxes passen a la part del costat, i tocant la durada es pot escriure. Van de 0,1 segons a 70 minuts per a tot el cicle.
 
 <p><a href="captures/mobil_34_grafic_girat.png"><img src="captures/mobil_34_grafic_girat.png" width="700" alt="El gràfic amb el mòbil girat"></a><br><b>34</b> · Amb el mòbil girat</p>
