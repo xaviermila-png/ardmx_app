@@ -9,6 +9,7 @@ import '../../core/bluetooth/device_identification_service.dart';
 import '../../routing/app_router.dart';
 import '../../state/providers.dart';
 import '../../widgets/pin_dialog.dart';
+import 'cicle/botons_cicle.dart';
 import 'cicle/pagina_cicle.dart';
 import 'comu/colors.dart';
 import 'comu/estils.dart';
@@ -143,7 +144,33 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     await SystemNavigator.pop();
   }
 
+  /// Com s'ha demanat el gràfic del cicle: de costat, dret, o null si mana el
+  /// mòbil. Va encara que el gir automàtic estigui desactivat.
+  bool? _deCostat;
+
+  void _gira(bool? deCostat) {
+    if (_deCostat == deCostat) return;
+    _deCostat = deCostat;
+    unawaited(
+      SystemChrome.setPreferredOrientations(switch (deCostat) {
+        true => const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ],
+        false => const [DeviceOrientation.portraitUp],
+        null => const [],
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    _gira(null);
+    super.dispose();
+  }
+
   void _obre(Pantalla p) {
+    _gira(null);
     ref.read(vistaXarxaProvider.notifier).obre(const VistaLlista());
     ref.read(elementObertProvider.notifier).obre(null);
     setState(() => _pantalla = p);
@@ -183,6 +210,10 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
         await _aConnexio();
       case Pantalla.configuracio:
         await _passa(Pantalla.menu, (c) => c.fesElDesat());
+      // Si s'ha girat amb el botó, primer es torna a posar dreta.
+      case Pantalla.cicle
+          when _deCostat == true && mobilGirat(MediaQuery.sizeOf(context)):
+        _gira(false);
       case Pantalla.cicle when sessio.cicle.configurant == 0:
         await _passa(Pantalla.configuracio, (c) => c.tornaAConfigurar());
       case Pantalla.aparells
@@ -203,6 +234,7 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       if (_sortint) return;
       // Un tall tanca els diàlegs oberts: el que s'hi preguntava ja no val.
       if (fase == FaseSessio.tallada) {
+        _gira(null);
         final pagina = ModalRoute.of(context);
         Navigator.of(context).popUntil((r) => r == pagina);
       }
@@ -224,6 +256,11 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
     final eines = ref.watch(einesProvaProvider);
     final prova = eines?.aparell.address == _aparell.address ? eines : null;
     final junts = llistaIDetallJunts(MediaQuery.sizeOf(context));
+    final nomesGrafic =
+        aPunt &&
+        !_llums &&
+        _pantalla == Pantalla.cicle &&
+        PaginaCicle.nomesGrafic(sessio, MediaQuery.sizeOf(context));
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (haSortit, _) {
@@ -231,13 +268,7 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       },
       child: Scaffold(
         appBar: AppBar(
-          toolbarHeight:
-              aPunt &&
-                  !_llums &&
-                  _pantalla == Pantalla.cicle &&
-                  mobilGirat(MediaQuery.sizeOf(context))
-              ? MidesV3.barraBaixa
-              : null,
+          toolbarHeight: nomesGrafic ? MidesV3.barraBaixa : null,
           title: Text(
             _llums
                 ? 'Veure els llums'
@@ -257,6 +288,18 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
                 tooltip: TextosV3.surt,
                 onPressed: _tanca,
               ),
+            if (nomesGrafic) ...[
+              AbsorbPointer(
+                absorbing: sessio.feina != null || _passant,
+                child: BotonsCicle(sessio.cicle, petits: true),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: const Icon(Icons.stay_current_portrait),
+                tooltip: TextosV3.dret,
+                onPressed: () => _gira(false),
+              ),
+            ],
             const _EstatBluetooth(),
           ],
         ),
@@ -333,7 +376,7 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       key: const Key('escenes'),
       child: PaginaEscenes(junts: junts),
     ),
-    Pantalla.cicle => PaginaCicle(junts: junts),
+    Pantalla.cicle => PaginaCicle(junts: junts, onGira: () => _gira(true)),
     Pantalla.aparells => PaginaXarxa(junts: junts),
     Pantalla.eines => const PaginaEines(),
     Pantalla.parametres => const PaginaParametres(),

@@ -106,7 +106,7 @@ Al Menú Principal es tria què fa el pessebre cada dia. A Configuració es prep
 - Aquí el cicle és una **prova**: en aturar-lo o sortir-ne, es torna a configurar.
 - **Com canvia cada llum:** un rengle per llum, agrupats per aparell. L'alçada és la intensitat i el color és el del llum; buit vol dir apagat. Les transicions són ombrejades.
 - La ratlla discontínua marca on va el cicle, i sota cada nom hi ha el percentatge en aquell moment. Amb el cicle aturat es pot moure amb el dit; no envia res a l'EVO.
-- Amb el mòbil girat, el gràfic ocupa tota la pantalla.
+- El botó del costat de l'hora **gira el gràfic de costat**, encara que el mòbil tingui el gir automàtic desactivat. Allà ocupa tota la pantalla, amb les dades més petites, i Engega i Atura són a dalt. Enrere la torna a posar dreta.
 - Les durades van de 0,1 segons a 70 minuts per a tot el cicle.
 
 <p><a href="captures/mobil_34_grafic_girat.png"><img src="captures/mobil_34_grafic_girat.png" width="700" alt="El gràfic amb el mòbil girat"></a><br><b>34</b> · Amb el mòbil girat</p>
@@ -234,6 +234,7 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 | Data | Què ha canviat |
 |---|---|
+| 31/12/2026 | Cicle: un botó gira el gràfic de costat, amb les dades més petites |
 | 31/12/2026 | Cicle: gràfic nou, amb un rengle per llum, en lloc de les franges |
 | 31/12/2026 | Botons més petits a Paràmetres, Eines i les fitxes d'aparell |
 | 30/12/2026 | EVO de prova, per fer servir l'app sense cap aparell (només a l'app de prova) |

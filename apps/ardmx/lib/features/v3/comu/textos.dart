@@ -127,6 +127,8 @@ class TextosV3 {
       'Cal més d’una escena. Afegeix-ne una altra a Escenes.';
   static const comCanvia = 'Com canvia cada llum';
   static String alMoment(String temps) => 'Al $temps';
+  static const deCostat = 'Gira el gràfic de costat';
+  static const dret = 'Torna a posar la pantalla dreta';
   static const graficExplica =
       'L’alçada és la intensitat. Buit vol dir apagat.';
   static const graficPerLlegir = 'El que és gris encara s’està llegint.';

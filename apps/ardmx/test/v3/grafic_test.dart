@@ -8,6 +8,7 @@ import 'package:ardmx/features/v3/pagina_v3.dart';
 import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
 import 'package:ardmx/features/v3/simulador/exemple.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -276,6 +277,82 @@ void main() {
     asa.dispose();
   });
 
+  testWidgets('el botó gira la pantalla; enrere la torna a posar dreta', (
+    tester,
+  ) async {
+    finestra(tester, mobil);
+    final girs = <int>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (c) async {
+        if (c.method == 'SystemChrome.setPreferredOrientations') {
+          final o = c.arguments as List;
+          girs.add(o.length);
+          if (o.isNotEmpty) {
+            tester.view.physicalSize = o.length == 2 ? girat : mobil;
+          }
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final evo = exemple()..respon('V88=final|2');
+    await obreApp(tester, evo, seccio: 'Cicle');
+    girs.clear();
+    await tester.tap(find.byTooltip('Gira el gràfic de costat'));
+    await espera(tester);
+    expect(girs, [2]);
+    // S'engega i s'atura sense tornar-la a posar dreta.
+    await tester.tap(find.text('Engega'));
+    await espera(tester);
+    expect(evo.fase, 1);
+    await tester.tap(find.text('Atura'));
+    await espera(tester);
+    expect(evo.fase, 0);
+    await tester.binding.handlePopRoute();
+    await espera(tester);
+    expect(girs, [2, 1]);
+    expect(find.text('Quant dura'), findsOneWidget);
+    await tester.tap(find.byTooltip('Gira el gràfic de costat'));
+    await espera(tester);
+    await tester.tap(find.byTooltip('Torna a posar la pantalla dreta'));
+    await espera(tester);
+    expect(girs, [2, 1, 2, 1]);
+    // En sortir del Cicle torna a manar el mòbil.
+    await tester.binding.handlePopRoute();
+    await espera(tester);
+    expect(girs, [2, 1, 2, 1, 0]);
+    expect(find.text('Cicle'), findsOneWidget);
+    expect(evo.configurant, isTrue);
+  });
+
+  testWidgets('de costat hi caben 12 llums sense desplaçar', (tester) async {
+    finestra(tester, mobil);
+    final evo = EvoSimulat();
+    for (final m in [
+      'V84=0|2',
+      for (final d in [1, 2]) ...[
+        'V80=$d|${d * 12 - 11}|12|descodificador-generic-12|Aparell $d',
+        for (var i = 1; i <= 6; i++) 'V81=$d|$i|Llum $d$i|I:$i',
+        for (var i = 1; i <= (d == 1 ? 4 : 3); i++) 'V82=$d|$i|1|I:200',
+      ],
+    ]) {
+      expect(evo.respon(m), isNot(contains('ERROR')), reason: m);
+    }
+    await obreApp(tester, evo, seccio: 'Cicle');
+    finestra(tester, girat);
+    tester.view.padding = const FakeViewPadding(top: 28); // l'hora i la bateria
+    await espera(tester);
+    final llista = tester.state<ScrollableState>(find.byType(Scrollable).last);
+    expect(find.text('Llum 26'), findsOneWidget);
+    expect(llista.position.maxScrollExtent, 0);
+  });
+
   testWidgets('mòbil girat: tota la pantalla, i la ratlla no es perd', (
     tester,
   ) async {
@@ -296,7 +373,8 @@ void main() {
     finestra(tester, girat);
     await espera(tester);
     expect(find.text('Al 0:50'), findsOneWidget);
-    expect(find.text('Engega'), findsNothing);
+    expect(find.text('Engega'), findsOneWidget, reason: 'a la barra');
+    expect(find.text('Quant dura'), findsNothing);
     final r = tester.getRect(find.byKey(const Key('ratlla')));
     expect(r.width, greaterThan(650));
     expect(r.height, greaterThan(280));

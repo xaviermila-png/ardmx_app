@@ -528,7 +528,8 @@ void main() {
     });
 
     testWidgets('durades: botons, escrita i massa llarga', (tester) async {
-      finestra(tester, mobil);
+      // Prou alta perquè es vegin alhora el total i les durades.
+      finestra(tester, const Size(411, 1200));
       final evo = exemple();
       await obreApp(tester, evo, seccio: 'Cicle');
       final mes = find.byTooltip(TextosV3.mesDurada('Dia'));

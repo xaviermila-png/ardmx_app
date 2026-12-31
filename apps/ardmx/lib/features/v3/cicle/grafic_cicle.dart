@@ -45,6 +45,7 @@ class GraficCicle extends ConsumerStatefulWidget {
     required this.posicio,
     required this.tocat,
     this.pantallaSencera = false,
+    this.onGira,
   });
 
   final ValueListenable<Posicio> posicio;
@@ -56,6 +57,9 @@ class GraficCicle extends ConsumerStatefulWidget {
   /// Ocupa tota l'alçada: les escenes i els temps es queden fixos, i els
   /// rengles es desplacen.
   final bool pantallaSencera;
+
+  /// Si no és null, hi ha un botó per posar-lo de costat.
+  final VoidCallback? onGira;
 
   /// Si no, no hi ha res per dibuixar.
   static bool esPot(SessioEvo s) =>
@@ -136,10 +140,22 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
               TextosV3.comCanvia,
               style: EstilsV3.subtitol.copyWith(fontSize: 18),
             ),
-            moment,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                moment,
+                if (widget.onGira case final gira?)
+                  IconButton(
+                    tooltip: TextosV3.deCostat,
+                    onPressed: gira,
+                    color: ColorsV3.morat,
+                    icon: const Icon(Icons.screen_rotation),
+                  ),
+              ],
+            ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: widget.onGira == null ? 12 : 4),
         grafic,
         const SizedBox(height: 10),
         Text(
@@ -166,13 +182,18 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     final escala = MediaQuery.textScalerOf(context);
     final durades = sessio.durades;
     final noms = escala
-        .scale(sencera ? 130 : 92)
-        .clamp(0, mida.maxWidth * (sencera ? .3 : .4))
+        .scale(sencera ? 172 : 92)
+        .clamp(0, mida.maxWidth * (sencera ? .32 : .4))
         .roundToDouble();
     final amplada = mida.maxWidth - noms;
-    final barra = escala.scale(26).clamp(26, 40).toDouble();
-    final peu = escala.scale(18).ceilToDouble();
-    final titol = escala.scale(17).ceilToDouble() + 12;
+    // De costat tot és més petit, perquè hi càpiguen més llums.
+    final barra =
+        (sencera
+                ? escala.scale(22).clamp(22, 34)
+                : escala.scale(26).clamp(26, 40))
+            .toDouble();
+    final peu = escala.scale(sencera ? 16 : 18).ceilToDouble();
+    final titol = escala.scale(17).ceilToDouble() + (sencera ? 1 : 12);
 
     final grups = _llums(sessio, escala, quan, ara);
     var extra = 0.0;
@@ -197,13 +218,13 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
             child: Align(
               alignment: Alignment.bottomLeft,
               child: Padding(
-                padding: const EdgeInsets.only(bottom: 3),
+                padding: EdgeInsets.only(bottom: sencera ? 0 : 3),
                 child: Text(
                   g.titol,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
+                  style: TextStyle(
+                    fontSize: sencera ? 12 : 13,
                     height: 1.25,
                     fontWeight: FontWeight.w600,
                     color: ColorsV3.moratFosc,
@@ -326,8 +347,13 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     Listenable quan,
     int Function() ara,
   ) {
-    final unaLinia = max(26.0, escala.scale(17.5).ceilToDouble() + 8);
-    final duesLinies = max(48.0, escala.scale(32.5).ceilToDouble() + 10);
+    final petit = widget.pantallaSencera;
+    final apagat = petit
+        ? max(16.0, escala.scale(13.75).ceilToDouble() + 2)
+        : max(26.0, escala.scale(17.5).ceilToDouble() + 8);
+    final ences = petit
+        ? max(24.0, escala.scale(16.25).ceilToDouble() + 4)
+        : max(48.0, escala.scale(32.5).ceilToDouble() + 10);
     return [
       for (final d in sessio.estat.dispositius)
         if (d.elements.isNotEmpty)
@@ -337,9 +363,9 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
               for (final e in d.elements)
                 if (_formes[e.id] case final forma?)
                   (
-                    alcada: forma.mai ? unaLinia : duesLinies,
+                    alcada: forma.mai ? apagat : ences,
                     creix: !forma.mai,
-                    cap: _Cap(forma, quan, ara),
+                    cap: _Cap(forma, quan, ara, enUnaLinia: petit),
                     dibuix: SiluetaLlum(forma),
                   ),
             ],
@@ -348,13 +374,14 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
   }
 }
 
-/// El nom del llum i, a sota, quanta llum fa on hi ha la ratlla.
+/// El nom del llum i, a sota o al costat, quanta llum fa on hi ha la ratlla.
 class _Cap extends StatelessWidget {
-  const _Cap(this.forma, this.quan, this.ara);
+  const _Cap(this.forma, this.quan, this.ara, {required this.enUnaLinia});
 
   final FormaLlum forma;
   final Listenable quan;
   final int Function() ara;
+  final bool enUnaLinia;
 
   static String _text(int? nivell) => switch (nivell) {
     null => '–',
@@ -365,30 +392,42 @@ class _Cap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nom = forma.element.nomVisible;
-    return MergeSemantics(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            nom,
-            semanticsLabel: forma.mai ? '$nom, 0 %' : null,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.25,
-              color: forma.mai ? const Color(0xFF6B6877) : ColorsV3.text,
-            ),
-          ),
-          if (!forma.mai)
-            ListenableBuilder(
-              listenable: quan,
-              builder: (_, _) =>
-                  Text(_text(forma.nivell(ara())), maxLines: 1, style: _xifres),
-            ),
-        ],
+    final textNom = Text(
+      nom,
+      semanticsLabel: forma.mai ? '$nom, 0 %' : null,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: !enUnaLinia
+            ? 14
+            : forma.mai
+            ? 11
+            : 13,
+        height: 1.25,
+        color: forma.mai ? const Color(0xFF6B6877) : ColorsV3.text,
       ),
+    );
+    final textAra = forma.mai
+        ? null
+        : ListenableBuilder(
+            listenable: quan,
+            builder: (_, _) =>
+                Text(_text(forma.nivell(ara())), maxLines: 1, style: _xifres),
+          );
+    return MergeSemantics(
+      child: enUnaLinia
+          ? Row(
+              spacing: 6,
+              children: [
+                Expanded(child: textNom),
+                ?textAra,
+              ],
+            )
+          : Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [textNom, ?textAra],
+            ),
     );
   }
 }

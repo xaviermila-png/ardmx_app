@@ -17,9 +17,18 @@ import 'temps_cicle.dart';
 /// Provar el cicle i posar quant dura. Quan la prova s'acaba, l'EVO torna a
 /// configurar: vegeu [ControlSessio.tornaAConfigurar].
 class PaginaCicle extends ConsumerStatefulWidget {
-  const PaginaCicle({super.key, required this.junts});
+  const PaginaCicle({super.key, required this.junts, required this.onGira});
 
   final bool junts;
+
+  /// Posa la pantalla de costat.
+  final VoidCallback onGira;
+
+  /// Amb el mòbil de costat, només el gràfic: els botons són a la barra de dalt.
+  static bool nomesGrafic(SessioEvo sessio, Size finestra) =>
+      sessio.estat.nombreEscenes >= 2 &&
+      GraficCicle.esPot(sessio) &&
+      mobilGirat(finestra);
 
   @override
   ConsumerState<PaginaCicle> createState() => _PaginaCicleState();
@@ -47,6 +56,7 @@ class _PaginaCicleState extends ConsumerState<PaginaCicle> {
   Widget build(BuildContext context) {
     final sessio = ref.watch(sessioEvoProvider);
     final cicle = sessio.cicle;
+    final finestra = MediaQuery.sizeOf(context);
     const marge = EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24);
     ref.listen(sessioEvoProvider.select((s) => s.cicle), (_, c) {
       if (c.girant) _tocat.value = null;
@@ -70,15 +80,13 @@ class _PaginaCicleState extends ConsumerState<PaginaCicle> {
         cicle: cicle,
         durades: sessio.durades,
         builder: (context, posicio) {
-          if (!unaSola &&
-              GraficCicle.esPot(sessio) &&
-              mobilGirat(MediaQuery.sizeOf(context))) {
+          if (PaginaCicle.nomesGrafic(sessio, finestra)) {
             return Padding(
               padding: const EdgeInsets.fromLTRB(
                 MidesV3.marge,
-                4,
+                2,
                 MidesV3.marge,
-                6,
+                4,
               ),
               child: GraficCicle(
                 posicio: posicio,
@@ -89,7 +97,12 @@ class _PaginaCicleState extends ConsumerState<PaginaCicle> {
           }
           final com = [
             _TargetaCicle(sessio, cicle, posicio),
-            if (!unaSola) GraficCicle(posicio: posicio, tocat: _tocat),
+            if (!unaSola)
+              GraficCicle(
+                posicio: posicio,
+                tocat: _tocat,
+                onGira: mobilDret(finestra) ? widget.onGira : null,
+              ),
           ];
           final quant = unaSola
               ? null

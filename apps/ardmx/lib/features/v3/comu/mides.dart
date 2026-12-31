@@ -12,7 +12,7 @@ class MidesV3 {
   static const boto = 48.0;
 
   /// La barra de dalt quan el gràfic del cicle ocupa tota la pantalla.
-  static const barraBaixa = 44.0;
+  static const barraBaixa = 48.0;
 
   /// El que es veu dels botons de dins de les targetes (EstilsV3.botoTargeta).
   static const botoTargeta = 40.0;
@@ -36,6 +36,11 @@ class MidesV3 {
 bool llistaIDetallJunts(Size finestra) =>
     finestra.width >= MidesV3.ampladaLlistaIDetall &&
     finestra.height >= MidesV3.alcadaLlistaIDetall;
+
+/// Un mòbil dret, que de costat quedarà com diu [mobilGirat].
+bool mobilDret(Size finestra) =>
+    finestra.height > finestra.width &&
+    finestra.width < MidesV3.alcadaLlistaIDetall;
 
 /// Un mòbil de costat: ample, però massa baix per a la vista de tauleta.
 bool mobilGirat(Size finestra) =>
