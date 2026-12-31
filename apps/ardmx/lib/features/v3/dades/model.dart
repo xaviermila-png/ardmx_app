@@ -249,11 +249,40 @@ class EscenaEvo {
 /// El cicle més llarg que accepta l'EVO, en dècimes de segon: 70 minuts.
 const maxCicle = 42000;
 
+/// Les escenes que té un EVO v3, i les que hi ha en un fitxer.
+const maxEscenesFitxer = 8;
+
 /// Volum i cançons del reproductor.
 const maxVolum = 30, maxCanco = 4;
 
 /// Límits dels textos, en bytes menys el nom Bluetooth, que no té accents.
 const maxBytesPessebre = 96, maxBytesDescripcio = 384, maxNomBluetooth = 15;
+
+/// Quants sons i canals programats hi caben (V77).
+const maxSons = 10;
+
+/// Un so, o un canal amb un valor fix, a un moment del cicle (V77). Temps en
+/// segons. L'app encara no els deixa canviar: només els copia.
+class SoProgramat {
+  const SoProgramat({
+    required this.numero,
+    required this.moment,
+    required this.durada,
+    required this.pista,
+    required this.canal,
+    required this.valor,
+  });
+
+  /// De 0 a [maxSons] - 1.
+  final int numero;
+  final int moment, durada;
+
+  /// 0: sense so, o sense canal.
+  final int pista, canal;
+  final int valor;
+
+  bool get buit => pista == 0 && canal == 0;
+}
 
 /// Què fa ara (V88). Els números són els del firmware.
 enum MarxaCicle { aturat, engegat, pausa, esperaPolsador }

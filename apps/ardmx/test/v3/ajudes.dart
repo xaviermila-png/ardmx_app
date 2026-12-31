@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ardmx/features/v3/configuracio/fitxers.dart';
 import 'package:ardmx/features/v3/simulador/bluetooth_prova.dart';
 import 'package:ardmx/features/v3/simulador/eines_prova.dart';
 import 'package:ardmx/features/v3/simulador/evo_simulat.dart';
@@ -148,6 +149,7 @@ Future<BluetoothSimulat> obreApp(
   WidgetTester tester,
   EvoSimulat evo, {
   String? seccio,
+  Fitxers? fitxers,
 }) async {
   preparaPlataforma();
   final bluetooth = BluetoothSimulat(evo);
@@ -155,6 +157,7 @@ Future<BluetoothSimulat> obreApp(
     ProviderScope(
       overrides: [
         bluetoothConnectionServiceProvider.overrideWith(() => bluetooth),
+        if (fitxers != null) fitxersProvider.overrideWithValue(fitxers),
       ],
       child: const MaterialApp(
         debugShowCheckedModeBanner: false,

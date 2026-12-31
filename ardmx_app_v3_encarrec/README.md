@@ -171,6 +171,10 @@ Abans es deia «Xarxa». Són els descodificadors i focus connectats a l'EVO per
 - **Copiar** passa els colors i les intensitats d'una escena a una altra.
 - **Bescanviar** canvia de lloc els llums i els noms de dues escenes.
 - En tots dos casos, les durades i les transicions es queden on són.
+- **Exportar** desa en un fitxer tot el que hi ha a l'EVO: aparells, llums, les 8 escenes, temps, transicions, cançó, volum, què fa el pessebre i els sons i canals programats. El nom Bluetooth i el PIN no hi van.
+- **Importar** comprova el fitxer sencer abans de tocar res, diu què hi ha i demana confirmació. Després esborra l'EVO, hi posa el del fitxer i el torna a llegir per comprovar que ha quedat igual.
+- Si la importació es talla a mitges, l'EVO queda incomplet: cal tornar a connectar i repetir-la.
+- Els fitxers de l'app de la Store no es poden importar, perquè no diuen quins aparells hi ha.
 
 <details><summary>A la tauleta</summary>
 
@@ -228,7 +232,7 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 ## Què falta
 
-- Exportar i importar tota la configuració.
+- Provar d'exportar i importar amb un EVO de debò: de moment, només al PC.
 - Sons i canals programats a un segon concret: de moment, només des de l'app de la Store.
 - Provar-la amb el reproductor de música (DFPlayer) i amb un polsador de debò.
 
@@ -236,6 +240,7 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 | Data | Què ha canviat |
 |---|---|
+| 31/12/2026 | Eines: exportar i importar tot el que hi ha a l'EVO |
 | 31/12/2026 | Cicle: les durades es canvien tocant la barra; ja no hi ha la llista de sota |
 | 31/12/2026 | Cicle: un botó gira el gràfic de costat, amb les dades més petites |
 | 31/12/2026 | Cicle: gràfic nou, amb un rengle per llum, en lloc de les franges |

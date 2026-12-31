@@ -5,10 +5,13 @@ import '../comu/estils.dart';
 import '../comu/mides.dart';
 import '../comu/peces.dart';
 import '../comu/textos.dart';
+import '../comunicacio/errors.dart';
+import '../dades/copia.dart';
 import '../dades/feines_escenes.dart';
 import '../dades/sessio.dart';
+import 'fitxers.dart';
 
-/// Copiar una escena en una altra, o canviar-les de lloc.
+/// Copiar i bescanviar escenes, i exportar-ho i importar-ho tot.
 class PaginaEines extends ConsumerWidget {
   const PaginaEines({super.key});
 
@@ -92,11 +95,103 @@ class PaginaEines extends ConsumerWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 14),
+            const _CopiaSeguretat(),
           ],
         ),
       ),
     );
   }
+}
+
+class _CopiaSeguretat extends ConsumerWidget {
+  const _CopiaSeguretat();
+
+  Future<void> _exporta(BuildContext context, WidgetRef ref) async {
+    final fitxers = ref.read(fitxersProvider);
+    CopiaEvo? copia;
+    await intenta(context, ref.read(sessioEvoProvider).estat, () async {
+      copia = await ref.read(sessioEvoProvider.notifier).exporta();
+    });
+    if (copia == null) return;
+    try {
+      if (!await fitxers.desa(copia!.nomFitxer, copia!.text)) return;
+    } catch (_) {
+      if (context.mounted) avisa(context, TextosV3.noDesat);
+      return;
+    }
+    if (context.mounted) avisa(context, TextosV3.exportat);
+  }
+
+  Future<void> _importa(BuildContext context, WidgetRef ref) async {
+    final CopiaEvo copia;
+    try {
+      final text = await ref.read(fitxersProvider).tria();
+      if (text == null) return;
+      copia = CopiaEvo.llegeix(text);
+    } catch (e) {
+      if (context.mounted) {
+        avisa(context, e is FitxerDolent ? e.missatge : TextosV3.noObert);
+      }
+      return;
+    }
+    if (!context.mounted ||
+        !await confirma(
+          context,
+          titol: TextosV3.importaSegur,
+          detall: TextosV3.importaDetall(copia),
+          accio: TextosV3.importa,
+        ) ||
+        !context.mounted) {
+      return;
+    }
+    // La pàgina es torna a fer mentre es rellegeix l'EVO.
+    final avisos = ScaffoldMessenger.of(context);
+    var text = TextosV3.importat;
+    try {
+      await ref.read(sessioEvoProvider.notifier).importa(copia);
+    } on ErrorComunicacio catch (e) {
+      text = '${e.missatge()} ${TextosV3.importaMitges}';
+    }
+    avisos
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Targeta(
+    key: const Key('copia de seguretat'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        const Text(TextosV3.copiaSeguretat, style: EstilsV3.nom),
+        const Text(TextosV3.copiaSeguretatExplica, style: EstilsV3.text),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 10,
+          children: [
+            OutlinedButton(
+              style: EstilsV3.botoTargeta,
+              onPressed: () => _importa(context, ref),
+              child: const Text(TextosV3.importa),
+            ),
+            FilledButton(
+              style: EstilsV3.botoTargeta,
+              onPressed: () => _exporta(context, ref),
+              child: const Text(TextosV3.exporta),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class _DuesEscenes extends StatefulWidget {

@@ -1,3 +1,4 @@
+import '../dades/copia.dart';
 import '../dades/model.dart';
 
 /// Textos de les pantalles v3, junts perquè siguin fàcils de canviar.
@@ -68,6 +69,52 @@ class TextosV3 {
   static const copiantEscena = 'Copiant l’escena…';
   static const bescanviantEscenes = 'Bescanviant les escenes…';
   static const fet = 'Fet.';
+  static const copiaSeguretat = 'Exporta i importa';
+  static const copiaSeguretatExplica =
+      'Desa en un fitxer tot el que hi ha a l’EVO: aparells, llums, escenes, '
+      'temps, cançó i sons programats. Serveix de còpia de seguretat o per '
+      'passar-ho a un altre EVO. El nom Bluetooth i el PIN no hi van.';
+  static const exporta = 'Exporta';
+  static const importa = 'Importa';
+  static const exportant = 'Llegint l’EVO…';
+  static const important = 'Important…';
+  static const comprovant = 'Comprovant…';
+  static const exportat = 'S’ha desat el fitxer.';
+  static const importat = 'S’ha importat tot, i s’ha comprovat a l’EVO.';
+  static const noDesat = 'No s’ha pogut desar el fitxer.';
+  static const noObert = 'No s’ha pogut obrir el fitxer.';
+  static const importaSegur = 'Vols importar aquest fitxer?';
+  static String importaDetall(CopiaEvo c) {
+    String compta(int n, String un, String molts) =>
+        '$n ${n == 1 ? un : molts}';
+    String dos(int n) => '$n'.padLeft(2, '0');
+    final nom = c.estat.pessebre.isEmpty
+        ? 'Pessebre sense nom'
+        : '«${c.estat.pessebre}»';
+    final dia = switch (c.feta) {
+      final f? =>
+        ', del ${f.day}/${f.month}/${f.year} a les ${dos(f.hour)}:${dos(f.minute)}',
+      null => '',
+    };
+    final parts = [
+      compta(c.estat.nombreEscenes, 'escena', 'escenes'),
+      compta(c.estat.dispositius.length, 'aparell', 'aparells'),
+      compta(c.estat.elements.length, 'llum', 'llums'),
+      if (c.sons.isNotEmpty)
+        compta(
+          c.sons.length,
+          'so o canal programat',
+          'sons o canals programats',
+        ),
+    ];
+    return '$nom$dia: ${parts.join(', ')}.\n\n'
+        'S’esborrarà tot el que hi ha ara a l’EVO. Si ho vols conservar, '
+        'exporta-ho abans.\n\n'
+        'Mentre dura, no apaguis l’EVO ni tanquis l’app.';
+  }
+
+  static const importaMitges =
+      'L’EVO pot haver quedat a mitges: torna a importar el fitxer.';
 
   // Paràmetres
   static const nomPessebre = 'Nom del pessebre';

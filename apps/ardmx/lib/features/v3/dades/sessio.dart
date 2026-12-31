@@ -11,6 +11,7 @@ import '../comunicacio/enllac_bluetooth.dart';
 import '../comunicacio/errors.dart';
 import '../comunicacio/ultim_valor.dart';
 import '../comu/textos.dart';
+import 'copia.dart';
 import 'model.dart';
 
 enum FaseSessio {
@@ -243,7 +244,7 @@ class ControlSessio extends Notifier<SessioEvo> {
     final numeros = await _client.numerosDispositius();
     final dispositius = <DispositiuEvo>[];
     for (final (i, n) in numeros.indexed) {
-      final d = await _llegeixDispositiu(n);
+      final d = await _client.dispositiuSencer(n);
       if (d != null) dispositius.add(d);
       if (lectura != _lectura) return;
       state = SessioEvo(progres: (i + 1) / (numeros.length * 2));
@@ -260,17 +261,6 @@ class ControlSessio extends Notifier<SessioEvo> {
       canco: canco,
     );
     _posaCicle(cicle);
-  }
-
-  Future<DispositiuEvo?> _llegeixDispositiu(int n) async {
-    final d = await _client.dispositiu(n);
-    if (d == null) return null;
-    final elements = <ElementEvo>[];
-    for (final e in await _client.numerosElements(n)) {
-      final element = await _client.element((dispositiu: n, element: e));
-      if (element != null) elements.add(element);
-    }
-    return d.ambElements(elements);
   }
 
   /// Fa passar una escena al davant de les que falten per llegir. La pantalla
@@ -377,7 +367,7 @@ class ControlSessio extends Notifier<SessioEvo> {
     int dispositiu,
     Future<void> Function(ClientEvo client) feina,
   ) => _fesFeina(text, feina, () async {
-    final d = await _llegeixDispositiu(dispositiu);
+    final d = await _client.dispositiuSencer(dispositiu);
     return (SessioEvo s) => s.amb(estat: s.estat.ambDispositiu(dispositiu, d));
   });
 
@@ -630,6 +620,53 @@ class ControlSessio extends Notifier<SessioEvo> {
   Future<void> reset() async {
     await _parametre(_client.reset);
     if (ref.mounted && state.fase == FaseSessio.aPunt) await llegeixTot();
+  }
+
+  // ---- Exportar i importar ----
+
+  /// Ho llegeix tot de l'EVO, també les escenes que no es fan servir. No hi
+  /// canvia res.
+  Future<CopiaEvo> exporta() async {
+    late CopiaEvo copia;
+    await _fesFeina(
+      TextosV3.exportant,
+      (client) async =>
+          copia = await CopiaEvo.delEvo(client, _progres(TextosV3.exportant)),
+      () async =>
+          (SessioEvo s) => s,
+    );
+    return copia;
+  }
+
+  /// Canvia tot el que hi ha a l'EVO per [copia], i ho rellegeix per comprovar
+  /// que ha quedat igual. Si falla a mitges, s'ha de repetir.
+  Future<void> importa(CopiaEvo copia) async {
+    try {
+      await _fesFeina(
+        TextosV3.important,
+        (client) async {
+          await copia.alEvo(client, _progres(TextosV3.important));
+          final ara = await CopiaEvo.delEvo(
+            client,
+            _progres(TextosV3.comprovant),
+          );
+          if (!copia.igual(ara)) throw const ImportacioDiferent();
+        },
+        () async =>
+            (SessioEvo s) => s,
+      );
+    } finally {
+      // Vagi bé o malament, la pantalla ha d'ensenyar el que hi ha de debò.
+      if (ref.mounted && state.fase == FaseSessio.aPunt) await llegeixTot();
+    }
+  }
+
+  void Function(double) _progres(String text) {
+    return (p) {
+      // Si s'ha tallat, ja no hi ha cap feina.
+      if (!ref.mounted || state.feina == null) return;
+      state = state.amb(feina: () => '$text ${(p * 20).floor() * 5} %');
+    };
   }
 
   /// Mentre dura no es pot canviar res més.

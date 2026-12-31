@@ -67,6 +67,15 @@ class SenseResposta extends ErrorComunicacio {
   String missatge([EstatEvo? estat]) => 'L’EVO no respon.';
 }
 
+/// En rellegir l'EVO després d'importar, no hi ha el mateix que al fitxer.
+class ImportacioDiferent extends ErrorComunicacio {
+  const ImportacioDiferent();
+
+  @override
+  String missatge([EstatEvo? estat]) =>
+      'El que ha quedat a l’EVO no és igual que el fitxer.';
+}
+
 class ConnexioTallada extends ErrorComunicacio {
   const ConnexioTallada();
 

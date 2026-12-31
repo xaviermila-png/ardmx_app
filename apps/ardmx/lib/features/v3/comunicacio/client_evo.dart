@@ -52,6 +52,13 @@ class ClientEvo {
   Future<void> posaCanco(int canco) =>
       _ambParametres(() => _posaNumero(_vCanco, canco));
 
+  /// Quants canals envia.
+  Future<int> nombreCanals() => _numero(_vCanals);
+
+  /// Només mentre es configura, i no pot ser menys que l'últim aparell.
+  Future<void> posaNombreCanals(int canals) =>
+      _ambParametres(() => _posaNumero(_vCanals, canals));
+
   /// Esborra aparells, llums, escenes, noms i descripció. El que ha de fer el
   /// pessebre, el nom Bluetooth i el PIN es queden. Només mentre es configura.
   Future<void> reset() => _ambParametres(() async {
@@ -88,6 +95,18 @@ class ClientEvo {
 
   /// Sense els elements. null si no existeix.
   Future<DispositiuEvo?> dispositiu(int n) => _dispositiu(n, '$n');
+
+  /// Amb els elements. null si no existeix.
+  Future<DispositiuEvo?> dispositiuSencer(int n) async {
+    final d = await dispositiu(n);
+    if (d == null) return null;
+    final elements = <ElementEvo>[];
+    for (final e in await numerosElements(n)) {
+      final x = await element((dispositiu: n, element: e));
+      if (x != null) elements.add(x);
+    }
+    return d.ambElements(elements);
+  }
 
   Future<DispositiuEvo> posaDispositiu(DispositiuEvo d) async =>
       (await _dispositiu(
@@ -337,7 +356,7 @@ class ClientEvo {
   // ---- V00 a V59: números, com a la v2 ----
 
   static const _vCanco = 0, _vEscena = 9, _vVolum = 16;
-  static const _vReset = 41, _vResetSegur = 42, _vPantalla = 50;
+  static const _vCanals = 40, _vReset = 41, _vResetSegur = 42, _vPantalla = 50;
   static final _decimal = RegExp(r'^-?\d+\.\d+$');
 
   Future<int> _numero(int index) async => double.parse(
@@ -352,6 +371,34 @@ class ClientEvo {
       index,
       '$valor\$!$v=?',
       esLaMeva: (r) => _decimal.hasMatch(r) && double.parse(r).round() == valor,
+    );
+  }
+
+  // ---- V77: sons i canals programats ----
+
+  static final _so = RegExp(r'^(\d+)\|(\d+)\|(\d+)\|(\d+)\|(\d+)$');
+
+  Future<SoProgramat> so(int numero) => _unSo(numero, '$numero');
+
+  Future<SoProgramat> posaSo(SoProgramat s) => _unSo(
+    s.numero,
+    '${s.numero}|${s.moment}|${s.durada}|${s.pista}|${s.canal}|${s.valor}',
+  );
+
+  Future<SoProgramat> _unSo(int numero, String cos) async {
+    final m = _so.firstMatch(
+      await _cua.demana(77, cos, esLaMeva: _so.hasMatch),
+    )!;
+    final [moment, durada, pista, canal, valor] = [
+      for (var i = 1; i <= 5; i++) int.parse(m[i]!),
+    ];
+    return SoProgramat(
+      numero: numero,
+      moment: moment,
+      durada: durada,
+      pista: pista,
+      canal: canal,
+      valor: valor,
     );
   }
 

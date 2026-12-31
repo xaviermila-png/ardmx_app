@@ -418,6 +418,7 @@ class EvoSimulat implements EnllacEvo {
     'canco': canco,
     'volum': _v[16] ?? 20,
     'desat': desat,
+    'sons': _sons,
     'dispositius': {
       for (final MapEntry(:key, :value) in _d.entries) '$key': value.desa(),
     },
@@ -437,6 +438,9 @@ class EvoSimulat implements EnllacEvo {
     canco = d['canco'] as int;
     _v[16] = (d['volum'] as num).toDouble();
     desat = d['desat'] as int;
+    for (final (i, s) in (d['sons'] as List? ?? const []).indexed) {
+      _sons[i] = List<int>.from(s as List);
+    }
     _d.clear();
     for (final MapEntry(:key, :value)
         in (d['dispositius'] as Map<String, dynamic>).entries) {
@@ -450,6 +454,21 @@ class EvoSimulat implements EnllacEvo {
 
   final _v = <int, double>{16: 20};
 
+  /// Els sons i canals programats (V77). Es desen, però no fan res.
+  final _sons = List.generate(maxSons, (_) => List.filled(5, 0));
+
+  String _v77(List<String> c) {
+    final i = (int.tryParse(c[0]) ?? 0).clamp(0, maxSons - 1);
+    if (c.length > 1) {
+      final s = [
+        for (final (k, maxim) in const [65535, 65535, 255, 510, 255].indexed)
+          (int.tryParse(c.elementAtOrNull(k + 1) ?? '') ?? 0).clamp(0, maxim),
+      ];
+      _sons[i] = s[2] == 0 && s[3] == 0 ? List.filled(5, 0) : s;
+    }
+    return _sons[i].join('|');
+  }
+
   String? _numero(int v, String x) {
     if (x == '?') {
       final n = switch (v) {
@@ -457,6 +476,7 @@ class EvoSimulat implements EnllacEvo {
         10 => fase,
         11 => mode,
         0 => canco,
+        40 => _numeroCanals,
         _ => _v[v] ?? 0,
       };
       return '!V${v.toString().padLeft(2, '0')}=${n.toStringAsFixed(2)}\$';
@@ -465,6 +485,7 @@ class EvoSimulat implements EnllacEvo {
     // Vegeu ConfiguracioParametres().
     if (mode == 7 && _v[50] == 4) {
       if (v == 0) canco = _v[0]!.round();
+      if (v == 40) _posaCanals(_v[40]!.round().clamp(1, maxCanals));
       if (_v[41] == 1 && _v[42] == 1) _reset();
     }
     if (v == 11 && _v[v] != mode) {
@@ -483,6 +504,17 @@ class EvoSimulat implements EnllacEvo {
     return null;
   }
 
+  void _posaCanals(int demanats) {
+    var n = demanats;
+    for (final d in _d.values) {
+      if (d.adreca + d.canals - 1 > n) n = d.adreca + d.canals - 1;
+    }
+    if (n == _numeroCanals) return;
+    _numeroCanals = n;
+    escenaVista = 1;
+    _mostra(1);
+  }
+
   void _reset() {
     resets++;
     provant = null;
@@ -495,6 +527,9 @@ class EvoSimulat implements EnllacEvo {
     _durades.fillRange(0, 16, 50);
     _noms.fillRange(0, 8, '');
     pessebre = descripcio = '';
+    for (var i = 0; i < maxSons; i++) {
+      _sons[i] = List.filled(5, 0);
+    }
     canco = 0;
     _v
       ..[16] = 20
@@ -696,6 +731,8 @@ class EvoSimulat implements EnllacEvo {
       case 73:
         autenticat = pin.isNotEmpty && x == pin;
         return autenticat ? 'OK' : 'ERROR';
+      case 77:
+        return _v77(c);
       case 79:
         return _v79(c);
       case 80:

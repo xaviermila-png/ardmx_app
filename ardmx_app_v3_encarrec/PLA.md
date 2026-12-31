@@ -83,8 +83,15 @@ Substitueix la secció Pessebre, el menú de quatre seccions i els avisos en ent
 - **Filet:** una escena amb molt poca llum es dibuixa de 2,5 dp d'alt com a mínim, encara que li'n toquin menys.
 - **Events, més endavant:** el gràfic pinta grups de rengles (`GrupRengles`), i no només llums. Els events en poden ser un grup més.
 
+## Exportar i importar (fet el 31/12/2026)
+- `dades/copia.dart`: format JSON propi (`ardmx-evo-v3`, versió 1), validació, lectura i escriptura. Sense canvis al firmware.
+- **Importar** fa el reset de fàbrica (V41 i V42) i després ho escriu tot. Així no queden valors en canals que no són de cap aparell.
+- Al final es rellegeix tot i es compara amb el fitxer.
+- Si al fitxer no s'havia triat què fa el pessebre, l'EVO conserva el que tenia: no pot tornar a «no triat».
+- Comprovat amb el firmware 3.2.1 executat al PC, amb els mateixos missatges que envia l'app: cap error, i les mateixes respostes que el simulador, també després de reiniciar. Falta provar-ho a la placa.
+- El simulador ara desa els sons i canals programats (V77), però no els fa sonar.
+
 ### Falta
-- Pas 3: exportar i importar, amb un fitxer nou. L'exportació de la Store no desa aparells, llums ni escenes 5-8.
 - Més endavant: events (sons i canals a un segon concret). Els que hi hagi continuen funcionant.
 
 ## Lletra Poppins
