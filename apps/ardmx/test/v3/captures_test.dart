@@ -139,7 +139,6 @@ void main() {
       if (aparell == 'mobil') {
         await llista(-3000);
         await captura(tester, '${aparell}_28_quant_dura');
-        await llista(3000);
       }
       await toca(find.text('20 s').first);
       await captura(tester, '${aparell}_29_escriu_durada');
@@ -150,6 +149,16 @@ void main() {
         ..fase = 2
         ..tempsFase = 150;
       await menu('10_cicle_en_marxa', []);
+      if (aparell == 'mobil') {
+        await tester.dragFrom(const Offset(8, 600), const Offset(0, -330));
+        await espera(tester);
+        await captura(tester, '${aparell}_33_grafic');
+        tester.view.physicalSize = const Size(869, 411) * 2;
+        await espera(tester);
+        await captura(tester, '${aparell}_34_grafic_girat');
+        tester.view.physicalSize = mida * 2;
+        await espera(tester);
+      }
       await enrere();
       await toca(find.text('Escenes'));
       await toca(find.text('2 Capvespre'));

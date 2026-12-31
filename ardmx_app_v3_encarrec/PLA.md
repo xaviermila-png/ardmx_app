@@ -77,8 +77,13 @@ Substitueix la secció Pessebre, el menú de quatre seccions i els avisos en ent
 - **Vist al firmware 3.2.0, sense corregir:** en Manual, quan el cicle acaba i espera el polsador, l'EVO pot recordar com a activa una altra escena que l'1 (la que es configurava). Si llavors es canvia un aparell o un valor sense tornar a configurar, els canals 1 a 3 poden ensenyar aquella escena. L'app v3 sempre configura abans de canviar res, i no hi hauria d'arribar. El simulador ho fa igual.
 - **Corregit a l'app:** després de canviar el nom Bluetooth, «Torna a connectar» no podia funcionar, perquè el servei ja havia oblidat l'adreça.
 
+## Gràfic del cicle (fet el 31/12/2026)
+- Substitueix les línies de nivell: vegeu `grafic_cicle/ENCARREC_GRAFIC.md`.
+- `cicle/forma_llum.dart` calcula la silueta i els valors a cada instant, amb els mateixos enters que el firmware, només quan canvien les dades. `cicle/grafic_cicle.dart` la dibuixa. `test/v3/grafic_test.dart` la compara amb el DMX de l'EVO simulat.
+- **Filet:** una escena amb molt poca llum es dibuixa de 2,5 dp d'alt com a mínim, encara que li'n toquin menys.
+- **Events, més endavant:** el gràfic pinta grups de rengles (`GrupRengles`), i no només llums. Els events en poden ser un grup més.
+
 ### Falta
-- Pas 2: gràfic de línies a Cicle.
 - Pas 3: exportar i importar, amb un fitxer nou. L'exportació de la Store no desa aparells, llums ni escenes 5-8.
 - Més endavant: events (sons i canals a un segon concret). Els que hi hagi continuen funcionant.
 

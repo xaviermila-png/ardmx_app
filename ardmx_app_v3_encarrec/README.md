@@ -98,14 +98,18 @@ Al Menú Principal es tria què fa el pessebre cada dia. A Configuració es prep
 <table><tr>
 <td align="center" valign="top"><a href="captures/mobil_9_cicle_aturat.png"><img src="captures/mobil_9_cicle_aturat.png" width="230" alt="Aturat"></a><br><b>9</b> · Aturat</td>
 <td align="center" valign="top"><a href="captures/mobil_10_cicle_en_marxa.png"><img src="captures/mobil_10_cicle_en_marxa.png" width="230" alt="En marxa"></a><br><b>10</b> · En marxa</td>
+<td align="center" valign="top"><a href="captures/mobil_33_grafic.png"><img src="captures/mobil_33_grafic.png" width="230" alt="El gràfic sencer"></a><br><b>33</b> · El gràfic sencer</td>
 <td align="center" valign="top"><a href="captures/mobil_28_quant_dura.png"><img src="captures/mobil_28_quant_dura.png" width="230" alt="Quant dura cada part"></a><br><b>28</b> · Quant dura cada part</td>
 <td align="center" valign="top"><a href="captures/mobil_29_escriu_durada.png"><img src="captures/mobil_29_escriu_durada.png" width="230" alt="Escriure una durada"></a><br><b>29</b> · Escriure una durada</td>
 </tr></table>
 
 - Aquí el cicle és una **prova**: en aturar-lo o sortir-ne, es torna a configurar.
-- Cada franja és el color d'un llum durant tota la volta.
+- **Com canvia cada llum:** un rengle per llum, agrupats per aparell. L'alçada és la intensitat i el color és el del llum; buit vol dir apagat. Les transicions són ombrejades.
+- La ratlla discontínua marca on va el cicle, i sota cada nom hi ha el percentatge en aquell moment. Amb el cicle aturat es pot moure amb el dit; no envia res a l'EVO.
+- Amb el mòbil girat, el gràfic ocupa tota la pantalla.
 - Les durades van de 0,1 segons a 70 minuts per a tot el cicle.
-- El canvi següent és aquí: un **gràfic de línies**.
+
+<p><a href="captures/mobil_34_grafic_girat.png"><img src="captures/mobil_34_grafic_girat.png" width="700" alt="El gràfic amb el mòbil girat"></a><br><b>34</b> · Amb el mòbil girat</p>
 
 <details><summary>A la tauleta</summary>
 
@@ -222,7 +226,6 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 ## Què falta
 
-- Gràfic de línies a Cicle.
 - Exportar i importar tota la configuració.
 - Sons i canals programats a un segon concret: de moment, només des de l'app de la Store.
 - Provar-la amb el reproductor de música (DFPlayer) i amb un polsador de debò.
@@ -231,6 +234,8 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 | Data | Què ha canviat |
 |---|---|
+| 31/12/2026 | Cicle: gràfic nou, amb un rengle per llum, en lloc de les franges |
+| 31/12/2026 | Botons més petits a Paràmetres, Eines i les fitxes d'aparell |
 | 30/12/2026 | EVO de prova, per fer servir l'app sense cap aparell (només a l'app de prova) |
 | 30/12/2026 | Triar Manual atura el cicle; abans acabava la volta |
 | 30/12/2026 | Menú Principal i Configuració, com a l'app de la Store. «Xarxa» passa a dir-se «Aparells». Eines i Paràmetres noves |

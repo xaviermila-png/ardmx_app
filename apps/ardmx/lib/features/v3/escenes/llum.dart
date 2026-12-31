@@ -14,16 +14,31 @@ Color colorQueSurt(ElementEvo e, List<int> finals) {
   if (!e.atributs.any((a) => a.tipus == 'I' || a.esDeColor)) {
     return ColorsV3.senseLlum;
   }
-  final ambColor = e.atributs.any((a) => a.esDeColor);
-  final rgb = ambColor
+  final rgb = _barreja(e, finals);
+  final i = e.te('I') ? de('I') / 255 : 1;
+  final [r, g, b] = [for (final c in rgb) (c * i).round()];
+  return Color.fromARGB(255, r, g, b);
+}
+
+/// El vermell, verd i blau amb el blanc barrejat, sense el canal d'intensitat.
+List<num> _barreja(ElementEvo e, List<int> valors) {
+  int de(String tipus) => e.te(tipus) ? valors[e.posicio(tipus)] : 0;
+  return e.atributs.any((a) => a.esDeColor)
       ? [
           // El blanc aclareix el color, però menys que un canal sencer.
           for (final t in ['R', 'G', 'B'])
             min(255, de(t) + (e.teRgb ? .6 : 1) * de('W')),
         ]
       : _calid;
-  final i = e.te('I') ? de('I') / 255 : 1;
-  final [r, g, b] = [for (final c in rgb) (c * i).round()];
+}
+
+/// El color sense la intensitat: com es veuria al màxim. null si tots els
+/// canals de color són 0.
+Color? colorPle(ElementEvo e, List<int> valors) {
+  final rgb = _barreja(e, valors);
+  final maxim = rgb.fold<num>(0, max);
+  if (maxim == 0) return null;
+  final [r, g, b] = [for (final c in rgb) (c * 255 / maxim).round()];
   return Color.fromARGB(255, r, g, b);
 }
 

@@ -10,16 +10,30 @@ import '../comunicacio/errors.dart';
 import '../dades/model.dart';
 import '../dades/sessio.dart';
 import 'botons_cicle.dart';
-import 'franges.dart';
+import 'grafic_cicle.dart';
 import 'quant_dura.dart';
 import 'temps_cicle.dart';
 
 /// Provar el cicle i posar quant dura. Quan la prova s'acaba, l'EVO torna a
 /// configurar: vegeu [ControlSessio.tornaAConfigurar].
-class PaginaCicle extends ConsumerWidget {
+class PaginaCicle extends ConsumerStatefulWidget {
   const PaginaCicle({super.key, required this.junts});
 
   final bool junts;
+
+  @override
+  ConsumerState<PaginaCicle> createState() => _PaginaCicleState();
+}
+
+class _PaginaCicleState extends ConsumerState<PaginaCicle> {
+  /// On s'ha posat la ratlla del gràfic amb el dit.
+  final _tocat = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _tocat.dispose();
+    super.dispose();
+  }
 
   static Future<void> _reprenConfigurar(ControlSessio control) async {
     try {
@@ -30,11 +44,12 @@ class PaginaCicle extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final sessio = ref.watch(sessioEvoProvider);
     final cicle = sessio.cicle;
     const marge = EdgeInsets.fromLTRB(MidesV3.marge, 8, MidesV3.marge, 24);
     ref.listen(sessioEvoProvider.select((s) => s.cicle), (_, c) {
+      if (c.girant) _tocat.value = null;
       if (!c.girant &&
           c.configurant == 0 &&
           ref.read(sessioEvoProvider).potCanviar) {
@@ -55,25 +70,31 @@ class PaginaCicle extends ConsumerWidget {
         cicle: cicle,
         durades: sessio.durades,
         builder: (context, posicio) {
+          if (!unaSola &&
+              GraficCicle.esPot(sessio) &&
+              mobilGirat(MediaQuery.sizeOf(context))) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MidesV3.marge,
+                4,
+                MidesV3.marge,
+                6,
+              ),
+              child: GraficCicle(
+                posicio: posicio,
+                tocat: _tocat,
+                pantallaSencera: true,
+              ),
+            );
+          }
           final com = [
             _TargetaCicle(sessio, cicle, posicio),
-            if (!unaSola)
-              seccio(
-                TextosV3.comCanvia,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    FrangesCicle(posicio: posicio),
-                    const Text(TextosV3.elsNumeros, style: EstilsV3.petit),
-                  ],
-                ),
-              ),
+            if (!unaSola) GraficCicle(posicio: posicio, tocat: _tocat),
           ];
           final quant = unaSola
               ? null
               : seccio(TextosV3.quantDura, const QuantDura());
-          if (!junts) {
+          if (!widget.junts) {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(

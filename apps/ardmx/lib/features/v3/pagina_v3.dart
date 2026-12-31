@@ -231,6 +231,13 @@ class _PaginaV3State extends ConsumerState<PaginaV3> {
       },
       child: Scaffold(
         appBar: AppBar(
+          toolbarHeight:
+              aPunt &&
+                  !_llums &&
+                  _pantalla == Pantalla.cicle &&
+                  mobilGirat(MediaQuery.sizeOf(context))
+              ? MidesV3.barraBaixa
+              : null,
           title: Text(
             _llums
                 ? 'Veure els llums'

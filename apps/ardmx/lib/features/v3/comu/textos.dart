@@ -126,9 +126,10 @@ class TextosV3 {
   static const cicleUnaEscena =
       'Cal més d’una escena. Afegeix-ne una altra a Escenes.';
   static const comCanvia = 'Com canvia cada llum';
-  static const elsNumeros =
-      'Els números són les escenes. Entre l’una i l’altra hi ha la transició.';
-  static String franjaCicle(String nom) => 'Com canvia $nom durant el cicle';
+  static String alMoment(String temps) => 'Al $temps';
+  static const graficExplica =
+      'L’alçada és la intensitat. Buit vol dir apagat.';
+  static const graficPerLlegir = 'El que és gris encara s’està llegint.';
   static const quantDura = 'Quant dura';
   static String transicioA(String escena) => 'Transició a $escena';
   static String menysDurada(String nom) => 'Menys durada, $nom';

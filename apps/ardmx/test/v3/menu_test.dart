@@ -1,5 +1,4 @@
 import 'package:ardmx/core/bluetooth/bluetooth_connection_state.dart';
-import 'package:ardmx/features/v3/cicle/franges.dart';
 import 'package:ardmx/features/v3/cicle/quant_dura.dart';
 import 'package:ardmx/features/v3/cicle/temps_cicle.dart';
 import 'package:ardmx/features/v3/comu/tema.dart';
@@ -569,15 +568,6 @@ void main() {
       );
       expect(evo.respon('V84=1'), r'!V84=1|Dia|665|190$');
       expect(find.text('1:06,5'), findsOneWidget);
-    });
-
-    testWidgets('una franja per llum', (tester) async {
-      finestra(tester, mobil);
-      await obreApp(tester, exemple(), seccio: 'Cicle');
-      expect(find.byType(FrangesCicle), findsOneWidget);
-      for (final nom in ['Foc', 'Entrada', 'Focus']) {
-        expect(find.text(nom), findsOneWidget);
-      }
     });
   });
 
