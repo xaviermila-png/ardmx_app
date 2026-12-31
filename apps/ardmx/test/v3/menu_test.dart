@@ -2,6 +2,7 @@ import 'package:ardmx/core/bluetooth/bluetooth_connection_state.dart';
 import 'package:ardmx/features/v3/cicle/franges.dart';
 import 'package:ardmx/features/v3/cicle/quant_dura.dart';
 import 'package:ardmx/features/v3/cicle/temps_cicle.dart';
+import 'package:ardmx/features/v3/comu/tema.dart';
 import 'package:ardmx/features/v3/comu/textos.dart';
 import 'package:ardmx/features/v3/dades/model.dart';
 import 'package:ardmx/features/v3/escenes/llum.dart';
@@ -411,6 +412,47 @@ void main() {
       await enrere(tester);
       expect(find.text('Manual'), findsNWidgets(2));
     });
+
+    for (final (lletra, alCostat) in [(1.0, true), (2.0, false)]) {
+      testWidgets('els botons de les targetes, amb la lletra a $lletra', (
+        tester,
+      ) async {
+        final poppins = FontLoader(TemaV3.lletra);
+        for (final gruix in [400, 500, 600]) {
+          poppins.addFont(rootBundle.load('assets/fonts/poppins_$gruix.ttf'));
+        }
+        await poppins.load();
+        finestra(tester, mobil, lletra: lletra);
+        final evo = exemple()..respon('V88=final|2');
+        await obreApp(tester, evo, seccio: 'Paràmetres');
+        for (final (camp, text) in [
+          ('nomBluetooth', 'Canvia el nom'),
+          ('pin', 'Posa el PIN'),
+        ]) {
+          final boto = find.widgetWithText(OutlinedButton, text);
+          await tester.scrollUntilVisible(
+            boto,
+            200,
+            scrollable: find.byType(Scrollable).first,
+          );
+          final zona = tester.getRect(boto);
+          final vist = tester.getRect(
+            find.descendant(of: boto, matching: find.byType(Material)),
+          );
+          final casella = tester.getRect(find.byKey(Key(camp)));
+          expect(zona.height, greaterThanOrEqualTo(48));
+          if (alCostat) {
+            expect(vist.height, 40);
+            expect(vist.left, greaterThan(casella.right));
+            expect(vist.center.dy, closeTo(casella.center.dy, 1));
+          } else {
+            expect(vist.top, greaterThan(casella.bottom));
+            expect(vist.right, closeTo(casella.right, 1));
+          }
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('el nom Bluetooth: reinicia i s’ha de tornar a connectar', (
       tester,

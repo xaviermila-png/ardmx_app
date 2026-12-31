@@ -185,13 +185,20 @@ class _PaginaParametresState extends ConsumerState<PaginaParametres> {
               ),
               _Apartat(TextosV3.resetTitol, [
                 const Text(TextosV3.resetExplica, style: EstilsV3.petit),
-                OutlinedButton(
-                  onPressed: _reset,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: ColorsV3.mal,
-                    side: const BorderSide(color: ColorsV3.mal),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton(
+                    onPressed: _reset,
+                    style: EstilsV3.botoTargeta.copyWith(
+                      foregroundColor: const WidgetStatePropertyAll(
+                        ColorsV3.mal,
+                      ),
+                      side: const WidgetStatePropertyAll(
+                        BorderSide(color: ColorsV3.mal),
+                      ),
+                    ),
+                    child: const Text(TextosV3.resetBoto),
                   ),
-                  child: const Text(TextosV3.resetBoto),
                 ),
               ]),
             ]) ...[x, const SizedBox(height: 14)],
@@ -244,24 +251,28 @@ class _NomBluetoothState extends State<_NomBluetooth> {
   @override
   Widget build(BuildContext context) => _Apartat(TextosV3.nomBluetooth, [
     const Text(TextosV3.nomBluetoothExplica, style: EstilsV3.petit),
-    TextField(
-      key: const Key('nomBluetooth'),
-      controller: _text,
-      style: EstilsV3.camp,
-      autocorrect: false,
-      enableSuggestions: false,
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9_]')),
-        LengthLimitingTextInputFormatter(maxNomBluetooth),
-      ],
-    ),
-    ListenableBuilder(
-      listenable: _text,
-      builder: (_, _) => OutlinedButton(
-        onPressed: _text.text.isEmpty || _text.text == widget.nom
-            ? null
-            : () => widget.onCanvia(_text.text),
-        child: const Text(TextosV3.canviaNom),
+    CampIBoto(
+      text: TextosV3.canviaNom,
+      camp: TextField(
+        key: const Key('nomBluetooth'),
+        controller: _text,
+        style: EstilsV3.camp,
+        autocorrect: false,
+        enableSuggestions: false,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9_]')),
+          LengthLimitingTextInputFormatter(maxNomBluetooth),
+        ],
+      ),
+      boto: ListenableBuilder(
+        listenable: _text,
+        builder: (_, _) => OutlinedButton(
+          style: EstilsV3.botoTargeta,
+          onPressed: _text.text.isEmpty || _text.text == widget.nom
+              ? null
+              : () => widget.onCanvia(_text.text),
+          child: const Text(TextosV3.canviaNom),
+        ),
       ),
     ),
   ]);
@@ -292,40 +303,49 @@ class _PinState extends State<_Pin> {
   @override
   Widget build(BuildContext context) {
     final te = widget.pin.isNotEmpty;
+    final accio = te ? TextosV3.canviaPin : TextosV3.posaPin;
     return _Apartat(TextosV3.pinTitol, [
       Text(te ? TextosV3.pinAmb : TextosV3.pinSense, style: EstilsV3.petit),
-      TextField(
-        key: const Key('pin'),
-        controller: _text,
-        style: EstilsV3.camp,
-        obscureText: _amagat,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(4),
-        ],
-        decoration: InputDecoration(
-          hintText: TextosV3.pinQuatre,
-          suffixIcon: IconButton(
-            tooltip: _amagat ? TextosV3.ensenyaPin : TextosV3.amagaPin,
-            icon: Icon(_amagat ? Icons.visibility : Icons.visibility_off),
-            onPressed: () => setState(() => _amagat = !_amagat),
+      CampIBoto(
+        text: accio,
+        camp: TextField(
+          key: const Key('pin'),
+          controller: _text,
+          style: EstilsV3.camp,
+          obscureText: _amagat,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+            LengthLimitingTextInputFormatter(4),
+          ],
+          decoration: InputDecoration(
+            hintText: TextosV3.pinQuatre,
+            suffixIcon: IconButton(
+              tooltip: _amagat ? TextosV3.ensenyaPin : TextosV3.amagaPin,
+              icon: Icon(_amagat ? Icons.visibility : Icons.visibility_off),
+              onPressed: () => setState(() => _amagat = !_amagat),
+            ),
+          ),
+        ),
+        boto: ListenableBuilder(
+          listenable: _text,
+          builder: (_, _) => OutlinedButton(
+            style: EstilsV3.botoTargeta,
+            onPressed: _text.text.length != 4 || _text.text == widget.pin
+                ? null
+                : () => widget.onPosa(_text.text),
+            child: Text(accio),
           ),
         ),
       ),
-      ListenableBuilder(
-        listenable: _text,
-        builder: (_, _) => OutlinedButton(
-          onPressed: _text.text.length != 4 || _text.text == widget.pin
-              ? null
-              : () => widget.onPosa(_text.text),
-          child: Text(te ? TextosV3.canviaPin : TextosV3.posaPin),
-        ),
-      ),
       if (te)
-        TextButton(
-          onPressed: widget.onTreu,
-          child: const Text(TextosV3.treuPin),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            style: EstilsV3.botoTargeta,
+            onPressed: widget.onTreu,
+            child: const Text(TextosV3.treuPin),
+          ),
         ),
     ]);
   }

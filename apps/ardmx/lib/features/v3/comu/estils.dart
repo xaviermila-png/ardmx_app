@@ -1,6 +1,7 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/material.dart';
 
 import 'colors.dart';
+import 'mides.dart';
 
 /// Mides de lletra del disseny. La família la posa el tema.
 class EstilsV3 {
@@ -22,4 +23,15 @@ class EstilsV3 {
     color: ColorsV3.textFluix,
   );
   static const petit = TextStyle(fontSize: 14, color: ColorsV3.textFluix);
+
+  /// Botons de dins de les targetes: de l'amplada del text i més baixos que els
+  /// altres. La zona per tocar continua sent de 48 dp.
+  static const botoTargeta = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll(Size(0, MidesV3.botoTargeta)),
+    padding: WidgetStatePropertyAll(
+      EdgeInsets.symmetric(horizontal: MidesV3.margeBotoTargeta),
+    ),
+    tapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+  );
 }

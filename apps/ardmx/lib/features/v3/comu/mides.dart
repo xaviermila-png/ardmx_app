@@ -10,6 +10,10 @@ class MidesV3 {
   static const alcadaLlistaIDetall = 480.0;
 
   static const boto = 48.0;
+
+  /// El que es veu dels botons de dins de les targetes (EstilsV3.botoTargeta).
+  static const botoTargeta = 40.0;
+  static const margeBotoTargeta = 16.0;
   static const radiBoto = 12.0;
   static const radiTargeta = 14.0;
 

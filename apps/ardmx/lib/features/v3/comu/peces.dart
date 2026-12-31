@@ -70,6 +70,62 @@ class Targeta extends StatelessWidget {
   );
 }
 
+/// Una casella amb el seu botó a la dreta. Si no hi caben, amb la lletra gran o
+/// en una pantalla estreta, el botó passa a sota.
+class CampIBoto extends StatelessWidget {
+  const CampIBoto({
+    super.key,
+    required this.camp,
+    required this.text,
+    required this.boto,
+  });
+
+  final Widget camp;
+
+  /// El text del botó, per saber quant ocupa.
+  final String text;
+  final Widget boto;
+
+  static const _separacio = 8.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final lletra = MediaQuery.textScalerOf(context);
+    final mesura = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: Theme.of(
+          context,
+        ).outlinedButtonTheme.style?.textStyle?.resolve(const {}),
+      ),
+      textScaler: lletra,
+      textDirection: Directionality.of(context),
+    )..layout();
+    final ocupa = mesura.width + 2 * MidesV3.margeBotoTargeta + _separacio;
+    mesura.dispose();
+    // Unes tretze lletres i la icona del final.
+    final minimCamp = lletra.scale(130) + 60;
+    return LayoutBuilder(
+      builder: (context, mida) {
+        final queda = (mida.maxWidth - ocupa).floorToDouble();
+        return Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: _separacio,
+          runSpacing: 6,
+          children: [
+            SizedBox(
+              width: queda >= minimCamp ? queda : mida.maxWidth,
+              child: camp,
+            ),
+            boto,
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// Títol amb el botó per tornar enrere a sobre.
 class BotoEnrere extends StatelessWidget {
   const BotoEnrere(this.text, {super.key, required this.onPressed});

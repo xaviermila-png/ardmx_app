@@ -300,6 +300,7 @@ class FitxaDispositiu extends ConsumerWidget {
           ),
         ),
         OutlinedButton(
+          style: EstilsV3.botoTargeta,
           onPressed: () => _canviaAdreca(context, ref),
           child: const Text(TextosV3.canvia),
         ),
@@ -485,12 +486,21 @@ class _FilaElement extends ConsumerWidget {
         if (ambProva && teLlum)
           OutlinedButton(
             // Amplada fixa: el botó no s'ha de moure quan canvia el text.
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              backgroundColor: provant ? ColorsV3.morat : null,
-              foregroundColor: provant ? Colors.white : null,
-              minimumSize: const Size(92, MidesV3.boto),
-            ),
+            style: EstilsV3.botoTargeta
+                .merge(
+                  OutlinedButton.styleFrom(
+                    backgroundColor: provant ? ColorsV3.morat : null,
+                    foregroundColor: provant ? Colors.white : null,
+                  ),
+                )
+                .copyWith(
+                  minimumSize: const WidgetStatePropertyAll(
+                    Size(80, MidesV3.botoTargeta),
+                  ),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                ),
             onPressed: () => intenta(
               context,
               estat,

@@ -168,9 +168,13 @@ class _DuesEscenesState extends State<_DuesEscenes> {
               tria(b, (v) => _b = v),
             ],
           ),
-          FilledButton(
-            onPressed: a == b ? null : () => widget.onAccio(a, b),
-            child: Text(widget.accio),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              style: EstilsV3.botoTargeta,
+              onPressed: a == b ? null : () => widget.onAccio(a, b),
+              child: Text(widget.accio),
+            ),
           ),
         ],
       ),
