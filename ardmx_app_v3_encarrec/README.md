@@ -99,7 +99,7 @@ Al Menú Principal es tria què fa el pessebre cada dia. A Configuració es prep
 <td align="center" valign="top"><a href="captures/mobil_9_cicle_aturat.png"><img src="captures/mobil_9_cicle_aturat.png" width="230" alt="Aturat"></a><br><b>9</b> · Aturat</td>
 <td align="center" valign="top"><a href="captures/mobil_10_cicle_en_marxa.png"><img src="captures/mobil_10_cicle_en_marxa.png" width="230" alt="En marxa"></a><br><b>10</b> · En marxa</td>
 <td align="center" valign="top"><a href="captures/mobil_33_grafic.png"><img src="captures/mobil_33_grafic.png" width="230" alt="El gràfic sencer"></a><br><b>33</b> · El gràfic sencer</td>
-<td align="center" valign="top"><a href="captures/mobil_28_quant_dura.png"><img src="captures/mobil_28_quant_dura.png" width="230" alt="Quant dura cada part"></a><br><b>28</b> · Quant dura cada part</td>
+<td align="center" valign="top"><a href="captures/mobil_28_quant_dura.png"><img src="captures/mobil_28_quant_dura.png" width="230" alt="Canviar quant dura una part"></a><br><b>28</b> · Canviar quant dura</td>
 <td align="center" valign="top"><a href="captures/mobil_29_escriu_durada.png"><img src="captures/mobil_29_escriu_durada.png" width="230" alt="Escriure una durada"></a><br><b>29</b> · Escriure una durada</td>
 </tr></table>
 
@@ -107,9 +107,10 @@ Al Menú Principal es tria què fa el pessebre cada dia. A Configuració es prep
 - **Com canvia cada llum:** un rengle per llum, agrupats per aparell. L'alçada és la intensitat i el color és el del llum; buit vol dir apagat. Les transicions són ombrejades.
 - La ratlla discontínua marca on va el cicle, i sota cada nom hi ha el percentatge en aquell moment. Amb el cicle aturat es pot moure amb el dit; no envia res a l'EVO.
 - El botó del costat de l'hora **gira el gràfic de costat**, encara que el mòbil tingui el gir automàtic desactivat. Allà ocupa tota la pantalla, amb les dades més petites, i Engega i Atura són a dalt. Enrere la torna a posar dreta.
-- Les durades van de 0,1 segons a 70 minuts per a tot el cicle.
+- **Quant dura cada part:** es toca una escena o una transició de la barra i s'obre un menú a sota. Les fletxes passen a la part del costat, i tocant la durada es pot escriure. Van de 0,1 segons a 70 minuts per a tot el cicle.
 
 <p><a href="captures/mobil_34_grafic_girat.png"><img src="captures/mobil_34_grafic_girat.png" width="700" alt="El gràfic amb el mòbil girat"></a><br><b>34</b> · Amb el mòbil girat</p>
+<p><a href="captures/mobil_35_quant_dura_girat.png"><img src="captures/mobil_35_quant_dura_girat.png" width="700" alt="Canviar quant dura amb el mòbil girat"></a><br><b>35</b> · Canviar quant dura, amb el mòbil girat</p>
 
 <details><summary>A la tauleta</summary>
 
@@ -234,6 +235,7 @@ Permet fer servir tota l'app sense cap EVO ni Bluetooth. **Només és a l'app de
 
 | Data | Què ha canviat |
 |---|---|
+| 31/12/2026 | Cicle: les durades es canvien tocant la barra; ja no hi ha la llista de sota |
 | 31/12/2026 | Cicle: un botó gira el gràfic de costat, amb les dades més petites |
 | 31/12/2026 | Cicle: gràfic nou, amb un rengle per llum, en lloc de les franges |
 | 31/12/2026 | Botons més petits a Paràmetres, Eines i les fitxes d'aparell |

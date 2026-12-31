@@ -235,10 +235,13 @@ void main() {
   testWidgets('amunt i avall, a sobre del gràfic, desplaça la pantalla', (
     tester,
   ) async {
-    finestra(tester, mobil);
+    finestra(tester, const Size(411, 560));
     await obreApp(tester, exemple(), seccio: 'Cicle');
     final abans = tester.getRect(find.byKey(const Key('ratlla')));
-    await tester.dragFrom(abans.center, const Offset(4, -150));
+    await tester.dragFrom(
+      abans.topCenter + const Offset(0, 40),
+      const Offset(4, -150),
+    );
     await tester.pump();
     final ara = tester.getRect(find.byKey(const Key('ratlla')));
     expect(ara.top, lessThan(abans.top - 80));
@@ -317,7 +320,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await espera(tester);
     expect(girs, [2, 1]);
-    expect(find.text('Quant dura'), findsOneWidget);
+    expect(find.text('Com canvia cada llum'), findsOneWidget);
     await tester.tap(find.byTooltip('Gira el gràfic de costat'));
     await espera(tester);
     await tester.tap(find.byTooltip('Torna a posar la pantalla dreta'));
@@ -374,7 +377,7 @@ void main() {
     await espera(tester);
     expect(find.text('Al 0:50'), findsOneWidget);
     expect(find.text('Engega'), findsOneWidget, reason: 'a la barra');
-    expect(find.text('Quant dura'), findsNothing);
+    expect(find.text('Com canvia cada llum'), findsNothing);
     final r = tester.getRect(find.byKey(const Key('ratlla')));
     expect(r.width, greaterThan(650));
     expect(r.height, greaterThan(280));

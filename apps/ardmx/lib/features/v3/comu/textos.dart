@@ -129,10 +129,14 @@ class TextosV3 {
   static String alMoment(String temps) => 'Al $temps';
   static const deCostat = 'Gira el gràfic de costat';
   static const dret = 'Torna a posar la pantalla dreta';
+  static const graficDurades =
+      'Toca una escena o una transició de la barra per canviar quant dura.';
   static const graficExplica =
       'L’alçada és la intensitat. Buit vol dir apagat.';
   static const graficPerLlegir = 'El que és gris encara s’està llegint.';
-  static const quantDura = 'Quant dura';
+  static const partAnterior = 'La part d’abans';
+  static const partSeguent = 'La part següent';
+  static const tanca = 'Tanca';
   static String transicioA(String escena) => 'Transició a $escena';
   static String menysDurada(String nom) => 'Menys durada, $nom';
   static String mesDurada(String nom) => 'Més durada, $nom';

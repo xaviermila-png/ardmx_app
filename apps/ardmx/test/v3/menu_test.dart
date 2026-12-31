@@ -527,48 +527,97 @@ void main() {
       expect(evo.configurant, isTrue);
     });
 
-    testWidgets('durades: botons, escrita i massa llarga', (tester) async {
-      // Prou alta perquè es vegin alhora el total i les durades.
-      finestra(tester, const Size(411, 1200));
-      final evo = exemple();
+    for (final (nom, mida) in [
+      ('dret', mobil),
+      ('de costat', const Size(869, 411)),
+    ]) {
+      testWidgets('durades, des de la barra: $nom', (tester) async {
+        finestra(tester, mobil);
+        final evo = exemple();
+        await obreApp(tester, evo, seccio: 'Cicle');
+        finestra(tester, mida);
+        await espera(tester);
+        Finder part(int i) => find.byKey(ValueKey('part $i'));
+        final escriu = find.byKey(const Key('escriuDurada'));
+        String durada() => tester
+            .widget<Text>(
+              find.descendant(of: escriu, matching: find.byType(Text)),
+            )
+            .data!;
+
+        await tester.tap(part(0));
+        await espera(tester);
+        expect(durada(), '20 s');
+        for (var i = 0; i < 5; i++) {
+          // Sense esperar cap resposta.
+          await tester.tap(find.byTooltip(TextosV3.mesDurada('Dia')));
+        }
+        await espera(tester);
+        expect(evo.respon('V84=1'), r'!V84=1|Dia|250|200$');
+        expect(durada(), '25 s');
+
+        // Les fletxes passen a la part del costat, i de l'última a la primera.
+        await tester.tap(find.byTooltip(TextosV3.partSeguent));
+        await espera(tester);
+        await tester.tap(
+          find.byTooltip(TextosV3.menysDurada('Transició a Capvespre')),
+        );
+        await espera(tester);
+        expect(evo.respon('V84=1'), r'!V84=1|Dia|250|190$');
+        for (var i = 0; i < 2; i++) {
+          await tester.tap(find.byTooltip(TextosV3.partAnterior));
+          await tester.pump();
+        }
+        expect(find.text('Transició a Dia'), findsOneWidget);
+        await tester.tap(find.byTooltip(TextosV3.partSeguent));
+        await tester.pump();
+
+        await tester.tap(escriu);
+        await espera(tester);
+        await tester.enterText(find.byType(TextField).last, '6,55');
+        await tester.pump();
+        await toca(tester, find.text('Canvia'));
+        expect(find.byType(AlertDialog), findsOneWidget, reason: 'no val');
+        await tester.enterText(find.byType(TextField).first, '1');
+        await tester.enterText(find.byType(TextField).last, '6,5');
+        await tester.pump();
+        await toca(tester, find.text('Canvia'));
+        expect(evo.respon('V84=1'), r'!V84=1|Dia|665|190$');
+        expect(durada(), '1:06,5');
+
+        // Si no pot ser, el menú es tanca i es veu per què.
+        await tester.tap(escriu);
+        await espera(tester);
+        await tester.enterText(find.byType(TextField).first, '69');
+        await tester.pump();
+        await toca(tester, find.text('Canvia'));
+        expect(
+          find.text('El cicle no pot durar més de 70 minuts.'),
+          findsOneWidget,
+        );
+        expect(escriu, findsNothing);
+        expect(evo.respon('V84=1'), r'!V84=1|Dia|665|190$');
+
+        await tester.tap(part(3));
+        await espera(tester);
+        expect(find.text('Transició a Escena 3'), findsOneWidget);
+        await enrere(tester);
+        expect(escriu, findsNothing);
+        expect(titol('Cicle'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('sense cap llum, les durades també es poden canviar', (
+      tester,
+    ) async {
+      finestra(tester, mobil);
+      final evo = EvoSimulat()..respon('V84=0|2');
       await obreApp(tester, evo, seccio: 'Cicle');
-      final mes = find.byTooltip(TextosV3.mesDurada('Dia'));
-      await tester.ensureVisible(mes);
-      await tester.pump();
-      for (var i = 0; i < 5; i++) {
-        await tester.tap(mes); // sense esperar cap resposta
-      }
+      expect(find.text(TextosV3.capLlum), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('part 2')));
       await espera(tester);
-      expect(evo.respon('V84=1'), r'!V84=1|Dia|250|200$');
-      expect(find.text('0:00 / 1:45'), findsOneWidget);
-      await toca(
-        tester,
-        find.byTooltip(TextosV3.menysDurada('Transició a Capvespre')),
-      );
-      expect(evo.respon('V84=1'), r'!V84=1|Dia|250|190$');
-
-      await toca(tester, find.text('25 s'));
-      await tester.enterText(find.byType(TextField).last, '6,55');
-      await tester.pump();
-      await toca(tester, find.text('Canvia'));
-      expect(find.byType(AlertDialog), findsOneWidget, reason: 'no val');
-      await tester.enterText(find.byType(TextField).first, '1');
-      await tester.enterText(find.byType(TextField).last, '6,5');
-      await tester.pump();
-      await toca(tester, find.text('Canvia'));
-      expect(evo.respon('V84=1'), r'!V84=1|Dia|665|190$');
-      expect(find.text('1:06,5'), findsOneWidget);
-
-      await toca(tester, find.text('1:06,5'));
-      await tester.enterText(find.byType(TextField).first, '69');
-      await tester.pump();
-      await toca(tester, find.text('Canvia'));
-      expect(
-        find.text('El cicle no pot durar més de 70 minuts.'),
-        findsOneWidget,
-      );
-      expect(evo.respon('V84=1'), r'!V84=1|Dia|665|190$');
-      expect(find.text('1:06,5'), findsOneWidget);
+      expect(find.byKey(const Key('escriuDurada')), findsOneWidget);
     });
   });
 
@@ -664,6 +713,19 @@ void main() {
         await vesA(tester, p);
         await passa();
       }
+      await vesA(tester, 'Eines');
+      await vesA(tester, 'Cicle'); // torna a ser a dalt de tot
+      final part = find.byKey(const ValueKey('part 1'));
+      await tester.scrollUntilVisible(
+        part,
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await Scrollable.ensureVisible(tester.element(part), alignment: .5);
+      await tester.pump();
+      await tester.tap(part);
+      await espera(tester);
+      expect(find.byKey(const Key('escriuDurada')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

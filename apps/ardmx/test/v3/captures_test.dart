@@ -136,13 +136,12 @@ void main() {
       await enrere();
       await toca(find.text('Cicle'));
       await captura(tester, '${aparell}_9_cicle_aturat');
-      if (aparell == 'mobil') {
-        await llista(-3000);
-        await captura(tester, '${aparell}_28_quant_dura');
-      }
-      await toca(find.text('20 s').first);
+      await toca(find.byKey(const ValueKey('part 1')));
+      await captura(tester, '${aparell}_28_quant_dura');
+      await toca(find.byKey(const Key('escriuDurada')));
       await captura(tester, '${aparell}_29_escriu_durada');
       await toca(find.text('Cancel·la'));
+      await enrere();
       await llista(3000);
       evo
         ..respon('V88=1')
@@ -156,6 +155,9 @@ void main() {
         tester.view.physicalSize = const Size(869, 411) * 2;
         await espera(tester);
         await captura(tester, '${aparell}_34_grafic_girat');
+        await toca(find.byKey(const ValueKey('part 2')));
+        await captura(tester, '${aparell}_35_quant_dura_girat');
+        await enrere();
         tester.view.physicalSize = mida * 2;
         await espera(tester);
       }

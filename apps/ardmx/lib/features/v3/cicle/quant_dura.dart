@@ -30,69 +30,178 @@ int? llegeixDurada(String minuts, String segons) {
   return d < 1 || d > maxCicle ? null : d;
 }
 
-/// Les durades de les escenes i de les transicions.
-class QuantDura extends ConsumerWidget {
-  const QuantDura({super.key});
+/// Obre a sota de tot el menú per canviar quant dura una part del cicle.
+/// [part] és la que s'ha triat: 0 l'escena 1, 1 la transició cap a la 2... Torna
+/// a ser null quan es tanca. A sobre es continua veient el gràfic, que va
+/// canviant.
+Future<void> obreQuantDura(
+  BuildContext context,
+  ValueNotifier<int?> part,
+) async {
+  await showModalBottomSheet<void>(
+    context: context,
+    barrierColor: Colors.transparent,
+    backgroundColor: Colors.white,
+    elevation: 12,
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: MidesV3.ampladaMaxima),
+    shape: const RoundedRectangleBorder(
+      side: BorderSide(color: ColorsV3.vora),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+    ),
+    builder: (_) => _QuantDura(context, part),
+  );
+  part.value = null;
+}
+
+class _QuantDura extends ConsumerWidget {
+  const _QuantDura(this.pagina, this.part);
+
+  /// Els avisos han de sortir a la pàgina: a sota del menú no es veurien.
+  final BuildContext pagina;
+  final ValueNotifier<int?> part;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(sessioEvoProvider.select((s) => (s.estat, s.escenesPendents)));
     final sessio = ref.read(sessioEvoProvider);
-    final n = sessio.estat.nombreEscenes;
-    if (sessio.durades.isEmpty) {
-      return const Text(TextosV3.llegintEscena, style: EstilsV3.textFluix);
-    }
-    // Sobre l'últim valor, no el que hi ha pintat: es pot tocar molt de pressa.
-    void posa(int escena, EscenaEvo Function(EscenaEvo) canvi) {
-      final ara = ref.read(sessioEvoProvider).escenaEvo(escena);
-      if (ara == null) return;
-      intenta(
-        context,
-        sessio.estat,
-        () => ref.read(sessioEvoProvider.notifier).posaDurades(canvi(ara)),
-      );
-    }
+    return ValueListenableBuilder(
+      valueListenable: part,
+      builder: (context, i, _) {
+        final quantes = sessio.durades.length;
+        // Des d'un altre mòbil es poden haver tret escenes.
+        if (i == null || i >= quantes) return const SizedBox(height: 1);
+        final escena = i ~/ 2 + 1;
+        final nom = nomPart(sessio, i);
 
-    return Targeta(
-      marge: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var s = 1; s <= n; s++)
-            if (sessio.escenaEvo(s) case final e?) ...[
-              _Fila(
-                key: ValueKey('escena $s'),
-                numero: s,
-                nom: e.nomVisible,
-                durada: e.durada,
-                onCanvi: (f) =>
-                    posa(s, (e) => e.ambDurades(durada: f(e.durada))),
-              ),
-              _Fila(
-                key: ValueKey('transicio $s'),
-                nom: TextosV3.transicioA(sessio.nomEscena(s % n + 1)),
-                durada: e.transicio,
-                onCanvi: (f) =>
-                    posa(s, (e) => e.ambDurades(transicio: f(e.transicio))),
-              ),
-            ],
-        ],
-      ),
+        // Sobre l'últim valor, no el que hi ha pintat: es pot tocar molt de
+        // pressa.
+        Future<void> canvia(int Function(int ara) f) async {
+          final ara = ref.read(sessioEvoProvider).escenaEvo(escena);
+          if (ara == null) return;
+          final control = ref.read(sessioEvoProvider.notifier);
+          final fet = await intenta(
+            pagina,
+            sessio.estat,
+            () => control.posaDurades(
+              i.isEven
+                  ? ara.ambDurades(durada: f(ara.durada))
+                  : ara.ambDurades(transicio: f(ara.transicio)),
+            ),
+          );
+          if (!fet && context.mounted) {
+            if (ModalRoute.of(context)?.isCurrent ?? false) {
+              Navigator.pop(context);
+            }
+          }
+        }
+
+        final titol = Row(
+          spacing: 10,
+          children: [
+            _Icona(i.isEven ? escena : null),
+            Expanded(child: Text(nom, style: EstilsV3.nom)),
+          ],
+        );
+        final tanca = IconButton(
+          tooltip: TextosV3.tanca,
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.close),
+        );
+        Widget passa(IconData icona, String text, int cap) => IconButton(
+          tooltip: text,
+          onPressed: () => part.value = cap % quantes,
+          color: ColorsV3.morat,
+          icon: Icon(icona, size: 28),
+        );
+        final controls = [
+          passa(Icons.chevron_left, TextosV3.partAnterior, i - 1),
+          _Controls(nom, sessio.durades[i], canvia),
+          passa(Icons.chevron_right, TextosV3.partSeguent, i + 1),
+        ];
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 10),
+            child: LayoutBuilder(
+              builder: (context, mida) =>
+                  mida.maxWidth < MediaQuery.textScalerOf(context).scale(480)
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: titol),
+                            tanca,
+                          ],
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: controls,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: titol),
+                        ...controls,
+                        tanca,
+                      ],
+                    ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-class _Fila extends StatelessWidget {
-  const _Fila({
-    super.key,
-    this.numero,
-    required this.nom,
-    required this.durada,
-    required this.onCanvi,
-  });
+/// «Dia» o «Transició a Capvespre».
+String nomPart(SessioEvo sessio, int part) {
+  final escena = part ~/ 2 + 1;
+  return part.isEven
+      ? sessio.nomEscena(escena)
+      : TextosV3.transicioA(
+          sessio.nomEscena(escena % sessio.estat.nombreEscenes + 1),
+        );
+}
+
+class _Icona extends StatelessWidget {
+  const _Icona(this.numero);
 
   /// null si és una transició.
   final int? numero;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 28,
+    child: numero == null
+        ? const Icon(Icons.arrow_forward, size: 22, color: ColorsV3.morat)
+        : Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: ColorsV3.morat,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$numero',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+  );
+}
+
+/// Menys, la durada, que es pot tocar per escriure-la, i més.
+class _Controls extends StatelessWidget {
+  const _Controls(this.nom, this.durada, this.onCanvi);
+
   final String nom;
   final int durada;
   final void Function(int Function(int ara)) onCanvi;
@@ -109,49 +218,7 @@ class _Fila extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final esEscena = numero != null;
-    final titol = Row(
-      spacing: 10,
-      children: [
-        SizedBox(
-          width: 28,
-          child: esEscena
-              ? Container(
-                  height: 28,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: ColorsV3.morat,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      '$numero',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                )
-              : const Icon(
-                  Icons.arrow_downward,
-                  size: 22,
-                  color: ColorsV3.morat,
-                ),
-        ),
-        Expanded(
-          child: Text(
-            nom,
-            style: esEscena
-                ? EstilsV3.nom
-                : const TextStyle(fontSize: 14, color: Color(0xFF4A4458)),
-          ),
-        ),
-      ],
-    );
-    final controls = Row(
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _boto(
@@ -165,6 +232,7 @@ class _Fila extends StatelessWidget {
             button: true,
             label: TextosV3.escriuDurada(nom),
             child: InkWell(
+              key: const Key('escriuDurada'),
               onTap: () => _escriu(context),
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(
@@ -196,27 +264,6 @@ class _Fila extends StatelessWidget {
           durada < maxCicle ? () => onCanvi(duradaMes) : null,
         ),
       ],
-    );
-    return ColoredBox(
-      color: esEscena ? Colors.white : const Color(0xFFF7F4FD),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-        child: LayoutBuilder(
-          // Amb la lletra gran, els botons van a sota del nom.
-          builder: (context, mida) =>
-              mida.maxWidth < MediaQuery.textScalerOf(context).scale(280)
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [titol, controls],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: titol),
-                    controls,
-                  ],
-                ),
-        ),
-      ),
     );
   }
 

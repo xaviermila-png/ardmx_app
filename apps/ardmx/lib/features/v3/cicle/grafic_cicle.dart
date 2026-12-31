@@ -13,6 +13,7 @@ import '../dades/model.dart';
 import '../dades/sessio.dart';
 import '../escenes/llum.dart';
 import 'forma_llum.dart';
+import 'quant_dura.dart';
 import 'temps_cicle.dart';
 
 const _ombra = Color(0xFFF1EDFA);
@@ -62,8 +63,7 @@ class GraficCicle extends ConsumerStatefulWidget {
   final VoidCallback? onGira;
 
   /// Si no, no hi ha res per dibuixar.
-  static bool esPot(SessioEvo s) =>
-      s.durades.isNotEmpty && s.estat.elements.isNotEmpty;
+  static bool esPot(SessioEvo s) => s.durades.isNotEmpty;
 
   @override
   ConsumerState<GraficCicle> createState() => _GraficCicleState();
@@ -73,6 +73,20 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
   EstatEvo? _estat;
   Map<int, EscenaEvo>? _escenes;
   Map<IdElement, FormaLlum> _formes = const {};
+
+  /// La part del cicle que s'està canviant de durada.
+  final _part = ValueNotifier<int?>(null);
+
+  @override
+  void dispose() {
+    _part.dispose();
+    super.dispose();
+  }
+
+  void _obrePart(int part) {
+    _part.value = part;
+    obreQuantDura(context, _part);
+  }
 
   /// Preguntar cada segon què fa el cicle no ha de tornar a calcular les formes.
   void _calcula(SessioEvo sessio) {
@@ -96,12 +110,7 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     );
     final sessio = ref.read(sessioEvoProvider);
     if (!GraficCicle.esPot(sessio)) {
-      return Text(
-        sessio.estat.elements.isEmpty
-            ? TextosV3.capLlum
-            : TextosV3.llegintEscena,
-        style: EstilsV3.textFluix,
-      );
+      return const Text(TextosV3.llegintEscena, style: EstilsV3.textFluix);
     }
     _calcula(sessio);
     final durades = sessio.durades;
@@ -164,6 +173,8 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
               : TextosV3.graficExplica,
           style: EstilsV3.petit,
         ),
+        const SizedBox(height: 4),
+        const Text(TextosV3.graficDurades, style: EstilsV3.petit),
       ],
     );
   }
@@ -189,8 +200,8 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     // De costat tot és més petit, perquè hi càpiguen més llums.
     final barra =
         (sencera
-                ? escala.scale(22).clamp(22, 34)
-                : escala.scale(26).clamp(26, 40))
+                ? escala.scale(26).clamp(26, 34)
+                : escala.scale(32).clamp(32, 44))
             .toDouble();
     final peu = escala.scale(sencera ? 16 : 18).ceilToDouble();
     final titol = escala.scale(17).ceilToDouble() + (sencera ? 1 : 12);
@@ -212,6 +223,11 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (grups.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(TextosV3.capLlum, style: EstilsV3.textFluix),
+          ),
         for (final g in grups) ...[
           SizedBox(
             height: titol,
@@ -276,7 +292,7 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
                   )
                 : null,
           ),
-          Expanded(child: _Trams(durades)),
+          Expanded(child: _Trams(sessio, _part, _obrePart)),
         ],
       ),
     );
@@ -298,15 +314,27 @@ class _GraficCicleState extends ConsumerState<GraficCicle> {
     void posa(double x) => widget.tocat.value = ((x - noms) / amplada * total)
         .round()
         .clamp(0, total);
+
+    /// La barra és baixa: també val tocar una mica a sota.
+    void toca(Offset p) {
+      if (p.dx < noms) return;
+      if (p.dy > barra + 8) {
+        if (aturat) posa(p.dx);
+        return;
+      }
+      final t = (p.dx - noms) / amplada * total;
+      var part = 0, fi = durades.first;
+      while (t >= fi && part + 1 < durades.length) {
+        fi += durades[++part];
+      }
+      _obrePart(part);
+    }
+
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       excludeFromSemantics: true,
       // Només de costat: amunt i avall es desplaça la pantalla.
-      onTapUp: aturat
-          ? (d) {
-              if (d.localPosition.dx >= noms) posa(d.localPosition.dx);
-            }
-          : null,
+      onTapUp: (d) => toca(d.localPosition),
       onHorizontalDragUpdate: aturat ? (d) => posa(d.localPosition.dx) : null,
       child: Stack(
         children: [
@@ -432,46 +460,85 @@ class _Cap extends StatelessWidget {
   }
 }
 
-/// Les escenes numerades, i entremig les transicions.
+/// Les escenes numerades, i entremig les transicions, amb el que dura cada part
+/// si hi cap. El toc el rep el gràfic; aquí, només el dels lectors de pantalla.
 class _Trams extends StatelessWidget {
-  const _Trams(this.durades);
+  const _Trams(this.sessio, this.triat, this.onTria);
 
-  final List<int> durades;
+  final SessioEvo sessio;
+  final ValueListenable<int?> triat;
+  final void Function(int part) onTria;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final (i, d) in durades.indexed)
-        Expanded(
-          flex: d,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 1),
-            decoration: BoxDecoration(
-              color: i.isEven ? ColorsV3.morat : const Color(0xFFCFC2EC),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: i.isOdd
-                ? null
-                : LayoutBuilder(
-                    builder: (_, mida) => mida.maxWidth < 9
-                        ? const SizedBox()
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${i ~/ 2 + 1}',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
+  Widget build(BuildContext context) {
+    final lletra = MediaQuery.textScalerOf(context);
+    return ValueListenableBuilder(
+      valueListenable: triat,
+      builder: (_, ara, _) => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, d) in sessio.durades.indexed)
+            Expanded(
+              key: ValueKey('part $i'),
+              flex: d,
+              child: Semantics(
+                button: true,
+                label: '${nomPart(sessio, i)}, ${textDurada(d)}',
+                onTap: () => onTria(i),
+                excludeSemantics: true,
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 1),
+                  foregroundDecoration: i == ara
+                      ? BoxDecoration(
+                          border: Border.all(color: ColorsV3.text, width: 2),
+                          borderRadius: BorderRadius.circular(5),
+                        )
+                      : null,
+                  decoration: BoxDecoration(
+                    color: i.isEven ? ColorsV3.morat : const Color(0xFFCFC2EC),
+                    borderRadius: BorderRadius.circular(5),
                   ),
+                  child: LayoutBuilder(
+                    builder: (_, mida) => _text(i, d, mida.maxWidth, lletra),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _text(int i, int durada, double ample, TextScaler lletra) {
+    final quant = textDuradaCurta(durada);
+    final numero = '${i ~/ 2 + 1}';
+    bool cap(String t) => ample >= lletra.scale(t.length * 7.5 + 6);
+    final (escena, temps) = i.isEven
+        ? (numero, cap('$numero   $quant') ? '   $quant' : '')
+        : ('', cap(quant) ? quant : '');
+    if (ample < 9 || escena.isEmpty && temps.isEmpty) return const SizedBox();
+    return Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: escena,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            children: [
+              TextSpan(
+                text: temps,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ],
           ),
+          style: TextStyle(color: i.isEven ? Colors.white : ColorsV3.moratFosc),
         ),
-    ],
-  );
+      ),
+    );
+  }
 }
 
 /// On hi ha transicions.

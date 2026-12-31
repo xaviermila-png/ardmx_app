@@ -11,7 +11,6 @@ import '../dades/model.dart';
 import '../dades/sessio.dart';
 import 'botons_cicle.dart';
 import 'grafic_cicle.dart';
-import 'quant_dura.dart';
 import 'temps_cicle.dart';
 
 /// Provar el cicle i posar quant dura. Quan la prova s'acaba, l'EVO torna a
@@ -66,14 +65,6 @@ class _PaginaCicleState extends ConsumerState<PaginaCicle> {
         _reprenConfigurar(ref.read(sessioEvoProvider.notifier));
       }
     });
-    Widget seccio(String text, Widget fill) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        Text(text, style: EstilsV3.subtitol.copyWith(fontSize: 18)),
-        fill,
-      ],
-    );
     final unaSola = sessio.estat.nombreEscenes < 2;
     return VigilaCicle(
       child: AmbTemps(
@@ -104,46 +95,18 @@ class _PaginaCicleState extends ConsumerState<PaginaCicle> {
                 onGira: mobilDret(finestra) ? widget.onGira : null,
               ),
           ];
-          final quant = unaSola
-              ? null
-              : seccio(TextosV3.quantDura, const QuantDura());
-          if (!widget.junts) {
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: MidesV3.ampladaMaxima,
-                ),
-                child: ListView(
-                  padding: marge,
-                  children: [
-                    for (final x in [...com, ?quant]) ...[
-                      x,
-                      const SizedBox(height: 22),
-                    ],
-                  ],
-                ),
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: widget.junts ? 1000 : MidesV3.ampladaMaxima,
               ),
-            );
-          }
-          return ListView(
-            padding: marge,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 28,
+              child: ListView(
+                padding: marge,
                 children: [
-                  Expanded(
-                    flex: 27,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 22,
-                      children: com,
-                    ),
-                  ),
-                  Expanded(flex: 20, child: quant ?? const SizedBox()),
+                  for (final x in com) ...[x, const SizedBox(height: 22)],
                 ],
               ),
-            ],
+            ),
           );
         },
       ),
